@@ -55,6 +55,25 @@ h1{font-size:40px}h2{font-size:32px}
 .tiny{font-size:13px;color:#7a8785;margin-top:12px}
 #overHead{width:140px;height:140px;display:block;margin:4px auto}
 #over .quote{margin:4px 0 0;font-size:24px;font-weight:700;color:#ef6f5e}
+.card{max-height:100%;overflow:auto}
+#lb{margin:12px 0 4px;padding:12px;border-radius:16px;background:#eef4f1}
+#lb[hidden],#lbNote[hidden],.lbHof[hidden]{display:none}
+#lb .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#lbName{flex:1 1 140px;max-width:200px;min-height:44px;border:2px solid #c9d8d3;border-radius:14px;padding:6px 12px;font:500 17px Fredoka,sans-serif;color:var(--ink);background:#fff;-webkit-user-select:text;user-select:text;touch-action:manipulation}
+#lbSend{margin:0}
+#lbSend:disabled{opacity:.6}
+#lbNote{margin:8px 0 0;font-size:15px}
+.lbHof{font-weight:700;color:#c98a00;font-size:18px}
+.hofBtn{background:#ffd84a;color:#4a3b00}
+#hofList{list-style:none;margin:12px 0 6px;padding:0;text-align:left}
+#hofList li{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:12px;font-size:17px}
+#hofList li:nth-child(odd){background:#eef4f1}
+#hofList li.me{outline:2px solid var(--coral)}
+#hofList .rk{width:22px;text-align:right;font-weight:700;color:var(--teal)}
+#hofList canvas{width:34px;height:34px;flex:none}
+#hofList .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hofList .nm small{display:block;font-size:12px;color:#7a8785}
+#hofList .sc{font-weight:700;font-variant-numeric:tabular-nums}
 #lastPoster{display:flex;align-items:center;justify-content:center;gap:14px;margin:10px 0 4px;text-align:left}
 #lastPoster[hidden]{display:none}
 #lastPoster canvas{width:82px;height:auto;box-shadow:0 3px 10px rgba(0,0,0,.25)}
@@ -89,6 +108,7 @@ h1{font-size:40px}h2{font-size:32px}
     <p class="sub" style="font-size:15px">Coffee 10 · donut 25 · free lunch 100</p>
     <p class="sub kb" style="font-size:15px">Keyboard: Space or ↑ to jump, ↓ to slide</p>
     <p class="tiny">Pick your nurse.</p>
+    <button class="btn hofBtn" id="hofMenu" hidden>🏆 Hall of Fame</button>
   </div>
 </div>
 
@@ -104,8 +124,26 @@ h1{font-size:40px}h2{font-size:32px}
       <canvas id="posterBig" width="300" height="458"></canvas>
       <div class="pt"><small>Last poster you passed</small><b id="posterTitle"></b><span id="posterCaption"></span></div>
     </div>
+    <div id="lb" hidden>
+      <p class="lbHof" id="lbHof" hidden>🏆 You made the Hall of Fame!</p>
+      <div class="row">
+        <input id="lbName" maxlength="16" placeholder="Your name" autocomplete="nickname" enterkeyhint="send">
+        <button class="btn" id="lbSend">Submit my score</button>
+      </div>
+      <p class="sub" id="lbNote" hidden></p>
+    </div>
     <button class="btn" id="again">Run again</button>
     <button class="btn alt" id="change">Change nurse</button>
+    <button class="btn hofBtn" id="hofOver" hidden>🏆 Hall of Fame</button>
+  </div>
+</div>
+
+<div class="layer hide" id="hof">
+  <div class="card">
+    <h2>🏆 Hall of Fame</h2>
+    <ol id="hofList"></ol>
+    <p class="tiny" id="hofEmpty" hidden>No scores yet. Be the first!</p>
+    <button class="btn" id="hofClose">Back</button>
   </div>
 </div>
 
@@ -167,7 +205,12 @@ let tier = 0, rushPending = false;
 const GRAVITY = 2200, JUMP_V = 740, FAST_FALL = 900, SLIDE_TIME = 0.6;
 const FLOAT_GRAVITY = 0.35, FLOAT_TIME = 0.35;   // holding jump: lighter gravity near the top, for up to 0.35 s
 let jumpHeld = false, floatLeft = 0;
-const EVENTS = { code: true, dark: true, jc: true };   // hallway events: Code Blue, power flicker, Joint Commission visit
+// ===== Shared leaderboard (Supabase). Leave these '' to turn it off. =====
+// Both come from Supabase: Project Settings > API. The publishable key is meant to be public; the database only lets it ADD scores.
+const SUPABASE_URL = 'https://vgbhtfaemakcyohmzmjy.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_ASgsxQC4HC_7SuNWXh6whg_-6UwEbOL';
+const GAME_ID = 'runner', BOARD_SIZE = 10;
+const EVENTS = { code: false, dark: true, jc: true };  // hallway events: Code Blue (off: too close to real work), power flicker, Joint Commission visit
 const JC_SURVEYOR_SHARE = .6, JC_BONUS = 10;           // during a visit: share of obstacles that are surveyors; points per surveyor cleared
 const JC_MIN_SURVEYORS = 4, JC_PASS_BONUS = 50;        // every visit brings at least this many; passing the inspection is worth this
 const EVENT_START_SCORE = 400;   // Code Blue and the power flicker start at this score
@@ -594,6 +637,7 @@ function showOver() {
     big.getContext('2d').drawImage(lp, 0, 0);
     $('posterTitle').textContent = lastPoster.title; $('posterCaption').textContent = lastPoster.caption;
   }
+  lbOnOver(s);
   $('over').classList.remove('hide');
 }
 
@@ -728,12 +772,89 @@ cv.addEventListener('pointermove', e => { if (gest && !gest.done && e.clientY - 
 addEventListener('pointerup', () => { gest = null; jumpHeld = false; });
 addEventListener('pointercancel', () => { gest = null; jumpHeld = false; });
 addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') return;   // typing a name, not playing
   if ([' ', 'ArrowUp', 'ArrowDown'].includes(e.key)) e.preventDefault();
   if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') { if (e.repeat) return; jumpHeld = true; if (state === 'over') start(ni); else jump(); }
   if (e.key === 'ArrowDown' || e.key === 's') slide();
 });
 addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') jumpHeld = false; });
 document.addEventListener('visibilitychange', () => { last = performance.now(); });
+
+// ===== Leaderboard =====
+// The board is loaded when the game opens, so the game can tell at once whether a run makes the Hall of Fame.
+// Submitting happens in the background; if the server can't be reached, the leaderboard simply stays hidden.
+let board = null, lbScore = 0, lbSent = false, lbRunChar = '';
+const NAME_KEY = 'chemo-floor-name';
+const lbName = () => { try { return localStorage.getItem(NAME_KEY) || ''; } catch (e) { return ''; } };
+// Talk to Supabase's REST API with plain fetch: no library needed.
+function sb(path, body, extra = {}) {
+  return fetch(`${SUPABASE_URL}/rest/v1/${path}`, { method: 'POST', body: JSON.stringify(body),
+    headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...extra } })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.status === 204 || r.status === 201 ? null : r.json(); });
+}
+// The database answers with {player, points, nurse, played_on}; the game uses {name, score, char, date}.
+const fetchBoard = () => sb('rpc/hall_of_fame', { p_game: GAME_ID, p_limit: BOARD_SIZE })
+  .then(rows => rows.map(r => ({ name: r.player, score: r.points, char: r.nurse, date: r.played_on })));
+function loadBoard() {
+  if (!SUPABASE_URL || !SUPABASE_KEY) return;
+  fetchBoard().then(top => { board = top; $('hofMenu').hidden = $('hofOver').hidden = false; }).catch(() => {});
+}
+// Would this score make the board? One spot per name: only your best counts.
+function qualifies(name, s) {
+  if (!board) return false;
+  const k = name.trim().toLowerCase();
+  const mine = board.find(e => e.name.trim().toLowerCase() === k);
+  if (mine) return s > mine.score;
+  return board.length < BOARD_SIZE || s > board[board.length - 1].score;
+}
+function lbNote(text) { $('lbNote').textContent = text; $('lbNote').hidden = !text; }
+function lbOnOver(s) {
+  lbScore = s; lbSent = false; lbRunChar = nurse.name;
+  $('lb').hidden = !board; if (!board) return;
+  $('lbName').value = lbName(); $('lbHof').hidden = true;
+  $('lbSend').disabled = s <= 0; $('lbSend').textContent = 'Submit my score';
+  lbNote(s > 0 && qualifies(lbName() || '?', s) ? 'This score makes the Hall of Fame!' : '');
+}
+function submitScore() {
+  if (lbSent || !board) return;
+  const name = $('lbName').value.trim().slice(0, 16);
+  if (!name) { lbNote('Type your name first.'); $('lbName').focus(); return; }
+  try { localStorage.setItem(NAME_KEY, name); } catch (e) {}
+  lbSent = true; $('lbSend').disabled = true; $('lbSend').textContent = 'Sent ✓';
+  const made = qualifies(name, lbScore);
+  // instant feedback from the board we already have; the server catches up in the background
+  const entry = { name, score: lbScore, char: lbRunChar, date: new Date().toISOString().slice(0, 10), me: true };
+  board = board.filter(e => e.name.trim().toLowerCase() !== name.toLowerCase() || e.score >= lbScore);
+  if (made) { board.push(entry); board.sort((a, b) => b.score - a.score); board = board.slice(0, BOARD_SIZE); }
+  $('lbHof').hidden = !made;
+  lbNote(made ? `You're #${board.indexOf(entry) + 1}. Score sent.` : 'Score sent. Not on the board this time.');
+  sb('scores', { game: GAME_ID, name, score: lbScore, nurse: lbRunChar }, { Prefer: 'return=minimal' })
+    .then(fetchBoard).then(top => { board = top.map(e => e.name.toLowerCase() === name.toLowerCase() && e.score === lbScore ? { ...e, me: true } : e); })
+    .catch(() => { lbSent = false; $('lbSend').disabled = false; $('lbSend').textContent = 'Try again'; lbNote("Couldn't reach the board. Check your signal and try again."); });
+}
+function showHof(from) {
+  const ol = $('hofList'); ol.innerHTML = '';
+  (board || []).forEach((e, i) => {
+    const li = document.createElement('li'); if (e.me) li.className = 'me';
+    const c = document.createElement('canvas'); c.width = c.height = 68;
+    const n = NURSES.find(n => n.name === e.char);   // new characters show up automatically
+    if (n) drawHead(c.getContext('2d'), 34, 36, 22, n, 'ok');
+    else { const g = c.getContext('2d'); g.fillStyle = '#c9d8d3'; g.beginPath(); g.arc(34, 34, 30, 0, 7); g.fill(); g.fillStyle = '#1f776c'; g.font = '700 30px Fredoka,sans-serif'; g.textAlign = 'center'; g.fillText((e.char || '?')[0], 34, 45); }
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = e.name;
+    const sm = document.createElement('small'); sm.textContent = `${e.char || ''}${e.date ? ' · ' + new Date(e.date + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''}`; nm.append(sm);
+    const rk = document.createElement('span'); rk.className = 'rk'; rk.textContent = i + 1;
+    const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = e.score;
+    li.append(rk, c, nm, sc); ol.append(li);
+  });
+  $('hofEmpty').hidden = !!(board && board.length);
+  $('hof').dataset.from = from; $(from).classList.add('hide'); $('hof').classList.remove('hide');
+}
+$('lbSend').addEventListener('click', submitScore);
+$('lbName').addEventListener('keydown', e => { if (e.key === 'Enter') submitScore(); });
+$('hofMenu').addEventListener('click', () => showHof('menu'));
+$('hofOver').addEventListener('click', () => showHof('over'));
+$('hofClose').addEventListener('click', () => { $('hof').classList.add('hide'); $($('hof').dataset.from || 'menu').classList.remove('hide'); });
+loadBoard();
 
 // ===== Menus =====
 // Build the character cards only once every image has loaded, so the menu never shows placeholders.
