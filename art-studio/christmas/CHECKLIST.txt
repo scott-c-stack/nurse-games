@@ -7,6 +7,9 @@ all reference images, produces the artwork and checks it against the studio stan
 One brief at a time. The user reviews and approves the artwork, then transfers
 approved PNGs to Claude manually. Claude slices, integrates and commits the assets.
 No separately billed APIs. Preserve all original reference artwork.
+Transparency gate: inspect actual PNG alpha pixels and visually composite on a
+contrasting solid background. Remove baked-in checkerboards and residual background
+before delivery. Deliver the verified production PNG, not the raw generation.
 
 STATUS KEY
 TODO             - Not started
@@ -18,7 +21,7 @@ INTEGRATED       - Claude integrated and verified in the game
 ChatGPT records production/review status; Claude records integration status.
 Do not mark an assignment APPROVED or INTEGRATED without confirmation.
 
-01  Tami run           READY FOR REVIEW  (v03 delivered; integration not confirmed)
+01  Tami run           APPROVED  (v03; Claude reported background cleanup needed; integration not confirmed)
 02  Tami jump          TODO
 03  Tami slide         TODO
 04  Tami crash+head    TODO
