@@ -1,0 +1,10 @@
+Chemo Floor Runner: Christmas edition art (18 briefs)
+Paste each brief.txt into GPT and attach every image in that folder. One brief per message.
+Send me each result as it comes; I'll slice and wire it in.
+
+[ ] 01 Tami run          [ ] 05 Phillip run        [ ] 09 Day intern        [ ] 13 Paramedic
+[ ] 02 Tami jump         [ ] 06 Phillip jump       [ ] 10 Night intern      [ ] 14 Slow-mo surgeons
+[ ] 03 Tami slide        [ ] 07 Phillip slide      [ ] 11 Surveyor (woman)  [ ] 15 Camera crew
+[ ] 04 Tami crash+head   [ ] 08 Phillip crash+head [ ] 12 Surveyor (man)    [ ] 16 Wall decorations
+                                                                            [ ] 17 Obstacles + snacks
+                                                                            [ ] 18 Holiday posters
