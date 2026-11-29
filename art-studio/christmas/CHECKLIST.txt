@@ -1,10 +1,38 @@
 Chemo Floor Runner: Christmas edition art (18 briefs)
-Paste each brief.txt into GPT and attach every image in that folder. One brief per message.
-Send me each result as it comes; I'll slice and wire it in.
 
-[ ] 01 Tami run          [ ] 05 Phillip run        [ ] 09 Day intern        [ ] 13 Paramedic
-[ ] 02 Tami jump         [ ] 06 Phillip jump       [ ] 10 Night intern      [ ] 14 Slow-mo surgeons
-[ ] 03 Tami slide        [ ] 07 Phillip slide      [ ] 11 Surveyor (woman)  [ ] 15 Camera crew
-[ ] 04 Tami crash+head   [ ] 08 Phillip crash+head [ ] 12 Surveyor (man)    [ ] 16 Wall decorations
-                                                                            [ ] 17 Obstacles + snacks
-                                                                            [ ] 18 Holiday posters
+WORKFLOW
+GitHub is the production queue. For "Next brief", ChatGPT reads this checklist,
+selects the next TODO assignment in numerical order, retrieves its brief.txt and
+all reference images, produces the artwork and checks it against the studio standard.
+One brief at a time. The user reviews and approves the artwork, then transfers
+approved PNGs to Claude manually. Claude slices, integrates and commits the assets.
+No separately billed APIs. Preserve all original reference artwork.
+
+STATUS KEY
+TODO             - Not started
+IN PROGRESS      - Artwork being produced or revised
+READY FOR REVIEW - Candidate delivered; creative approval pending
+APPROVED         - User approved; integration pending
+INTEGRATED       - Claude integrated and verified in the game
+
+ChatGPT records production/review status; Claude records integration status.
+Do not mark an assignment APPROVED or INTEGRATED without confirmation.
+
+01  Tami run           READY FOR REVIEW  (v03 delivered; integration not confirmed)
+02  Tami jump          TODO
+03  Tami slide         TODO
+04  Tami crash+head    TODO
+05  Phillip run        TODO
+06  Phillip jump       TODO
+07  Phillip slide      TODO
+08  Phillip crash+head TODO
+09  Day intern         TODO
+10  Night intern       TODO
+11  Surveyor (woman)   TODO
+12  Surveyor (man)     TODO
+13  Paramedic          TODO
+14  Slow-mo surgeons   TODO
+15  Camera crew        TODO
+16  Wall decorations   TODO
+17  Obstacles + snacks TODO
+18  Holiday posters    TODO
