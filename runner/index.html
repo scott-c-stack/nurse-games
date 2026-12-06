@@ -36,6 +36,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#cfdcd8;font-family:Fr
 #banner.rush{background:#ef6f5e}
 #banner.jc{background:#1f2a44}
 #banner.jcpass{background:#2f8f5b}
+#banner.level{background:#5b3fa0}
+.lead{margin:6px 0 2px;font-weight:700;font-size:19px;color:var(--coral)}
+.pick .play{display:inline-block;margin-top:6px;padding:3px 14px;border-radius:999px;background:var(--teal);color:#fff;font-weight:700;font-size:15px}
+#levelPick{margin:10px auto 0;padding:8px;border:2px dashed #b9a6e0;border-radius:14px;max-width:320px}
+#levelPick[hidden]{display:none}
+#levelPick small{display:block;font-size:12px;color:#6b5a96;margin-bottom:6px}
+.lvRow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.lvRow button{min-width:44px;min-height:40px;border:2px solid #b9a6e0;border-radius:12px;background:#fff;font:700 15px Fredoka,sans-serif;color:#5b3fa0;cursor:pointer;touch-action:manipulation}
+.lvRow button.on{background:#5b3fa0;color:#fff}
 @keyframes flash{50%{background:#d63434}}
 @media(prefers-reduced-motion:reduce){#banner.code{animation:none}}
 .layer{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(20,40,38,.35)}
@@ -53,10 +62,15 @@ h1{font-size:40px}h2{font-size:32px}
 .btn.alt{background:#e3ebe8;color:var(--ink)}
 .score{font-size:52px;font-weight:700;color:var(--coral);line-height:1}
 .tiny{font-size:13px;color:#7a8785;margin-top:12px}
-#overHead{width:140px;height:140px;display:block;margin:4px auto}
+#overHead{width:96px;height:96px;display:block;margin:2px auto}
 #over .quote{margin:4px 0 0;font-size:24px;font-weight:700;color:#ef6f5e}
 .card{max-height:100%;overflow:auto}
-#lb{margin:12px 0 4px;padding:12px;border-radius:16px;background:#eef4f1}
+.overBtns{display:flex;gap:8px;justify-content:center;margin:6px 0 2px}
+.overBtns .btn{flex:1 1 0;max-width:170px;margin:0;padding:10px 12px}
+.linkBtn{border:0;background:none;color:var(--teal);font:600 15px Fredoka,sans-serif;text-decoration:underline;margin-top:6px;cursor:pointer;touch-action:manipulation}
+.linkBtn[hidden]{display:none}
+#lb .row[hidden]{display:none}
+#lb{margin:10px 0 4px;padding:12px;border-radius:16px;background:#eef4f1}
 #lb[hidden],#lbNote[hidden],.lbHof[hidden]{display:none}
 #lb .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 #lbName{flex:1 1 140px;max-width:200px;min-height:44px;border:2px solid #c9d8d3;border-radius:14px;padding:6px 12px;font:500 17px Fredoka,sans-serif;color:var(--ink);background:#fff;-webkit-user-select:text;user-select:text;touch-action:manipulation}
@@ -103,12 +117,13 @@ h1{font-size:40px}h2{font-size:32px}
   <div class="card">
     <h1>Chemo Floor Runner</h1>
     <p class="sub">The break room is at the end of the hall. Probably.</p>
+    <p class="lead">Tap a nurse to start your shift</p>
     <div class="pick" id="pick"></div>
     <p><b>Tap</b> to jump · <b>swipe down</b> to slide</p>
     <p class="sub" style="font-size:15px">Coffee 10 · donut 25 · free lunch 100</p>
     <p class="sub kb" style="font-size:15px">Keyboard: Space or ↑ to jump, ↓ to slide</p>
-    <p class="tiny">Pick your nurse.</p>
-    <button class="btn hofBtn" id="hofMenu" hidden>🏆 Hall of Fame</button>
+    <button class="btn hofBtn" id="hofMenu" hidden>🏆 Leaderboard</button>
+    <div id="levelPick" hidden><small></small><div class="lvRow"></div></div>
   </div>
 </div>
 
@@ -120,27 +135,29 @@ h1{font-size:40px}h2{font-size:32px}
     <p id="why" class="sub"></p>
     <div class="score" id="final">0 m</div>
     <p id="overStats"></p>
-    <div id="lastPoster" hidden>
-      <canvas id="posterBig" width="300" height="458"></canvas>
-      <div class="pt"><small>Last poster you passed</small><b id="posterTitle"></b><span id="posterCaption"></span></div>
+    <div class="overBtns">
+      <button class="btn" id="again">Run again</button>
+      <button class="btn alt" id="change">Change nurse</button>
     </div>
     <div id="lb" hidden>
-      <p class="lbHof" id="lbHof" hidden>🏆 You made the Hall of Fame!</p>
+      <p class="lbHof" id="lbHof" hidden>🏆 You made the leaderboard!</p>
       <div class="row">
         <input id="lbName" maxlength="16" placeholder="Your name" autocomplete="nickname" enterkeyhint="send">
         <button class="btn" id="lbSend">Submit my score</button>
       </div>
       <p class="sub" id="lbNote" hidden></p>
+      <button class="linkBtn" id="hofOver" hidden>🏆 See the leaderboard</button>
     </div>
-    <button class="btn" id="again">Run again</button>
-    <button class="btn alt" id="change">Change nurse</button>
-    <button class="btn hofBtn" id="hofOver" hidden>🏆 Hall of Fame</button>
+    <div id="lastPoster" hidden>
+      <canvas id="posterBig" width="300" height="458"></canvas>
+      <div class="pt"><small>Last poster you passed</small><b id="posterTitle"></b><span id="posterCaption"></span></div>
+    </div>
   </div>
 </div>
 
 <div class="layer hide" id="hof">
   <div class="card">
-    <h2>🏆 Hall of Fame</h2>
+    <h2>🏆 Leaderboard</h2>
     <ol id="hofList"></ol>
     <p class="tiny" id="hofEmpty" hidden>No scores yet. Be the first!</p>
     <button class="btn" id="hofClose">Back</button>
@@ -198,10 +215,35 @@ function drawSprite(n, x, fy, pose, ph) {
 }
 
 // ===== Feel: tweak these =====
-const START_SPEED = 260, MAX_SPEED = 560, SPEED_UP = 0.012; // px/s, and px/s gained per px run
-const SPEED_TIERS = [[1000, 1.25], [2000, 1.5]];   // at these scores the pace goes up by this factor
-const SPEED_CAP = 900;                              // never faster than this, even in a Code Blue rush
-let tier = 0, rushPending = false;
+const START_SPEED = 260, MAX_SPEED = 380, SPEED_UP = 0.007; // px/s, and px/s gained per px run: the day shift builds to 380 by about 500 points (when the night shift starts)
+// ===== Levels: where each starts (score), its pace, its look, and the banner when it begins =====
+// pace = [at the start of the level, at its end] x the top day speed. Each new level starts a bit slower and builds up.
+const LEVELS = [
+  { name: 'Day shift',         at: 0,    pace: [1, 1],       look: 'day',     banner: '' },
+  { name: 'Night shift',       at: 500,  pace: [.8, .88],    look: 'night',   banner: 'Congratulations, you get to work a double!' },
+  { name: 'Floated to the ER', at: 1000, pace: [.84, .92],   look: 'er',      banner: "Surprise! You've been floated to the ER." },
+  { name: 'ER night shift',    at: 1500, pace: [.88, .96],   look: 'ernight', banner: "We're over capacity. We need you to work another double." },
+  { name: 'Day shift again',   at: 2000, pace: [1, 1],        look: 'day',     banner: "Hope you didn't need any sleep. Your normal shift starts again." },
+];
+const ENDLESS_STEP = 1000, ENDLESS_GAIN = 1.10;   // last level: 10% faster every 1,000 points, forever
+const SPEED_CAP = 2000;                           // never faster than this
+const LEVEL1_GAP = 1.12, LEVEL2_GAP = 1.4;        // obstacles further apart in level 1 (12%) and level 2 (40%: it's dark and new), so more nurses get through
+const PACE_RAMP = 3;                              // seconds to ease into a new level's speed (no sudden jump)
+let paceNow = 1;
+const ER_GAP = 1.3;                               // ER levels: obstacles 30% further apart (busy enough with the ER people)
+const NIGHT_DARK = .42;                           // how dark the night hallway gets (0 = day, 1 = black)
+const DEV_TOOLS = !location.hostname.endsWith('github.io');   // level picker on the dev copy only, never on the nurses' site
+let lvl = 0, startLvl = 0, endless = 0, levelPending = false, rushPending = false, nightA = 0, erA = 0;
+const isNight = l => LEVELS[l].look === 'night' || LEVELS[l].look === 'ernight';
+const isER = l => LEVELS[l].look === 'er' || LEVELS[l].look === 'ernight';
+function pace() {
+  const L = LEVELS[lvl], [p0, p1] = L.pace;
+  if (lvl < LEVELS.length - 1) {   // build from the level's starting pace to its end pace across the level
+    const t = Math.min(1, Math.max(0, (score() - L.at) / (LEVELS[lvl + 1].at - L.at)));
+    return p0 + (p1 - p0) * t;
+  }
+  return p0 * Math.pow(ENDLESS_GAIN, Math.max(0, Math.floor((score() - L.at) / ENDLESS_STEP)));
+}
 const GRAVITY = 2200, JUMP_V = 740, FAST_FALL = 900, SLIDE_TIME = 0.6;
 const FLOAT_GRAVITY = 0.35, FLOAT_TIME = 0.35;   // holding jump: lighter gravity near the top, for up to 0.35 s
 let jumpHeld = false, floatLeft = 0;
@@ -299,39 +341,70 @@ const TYPES = {
   sign:       { w: 24, h: 42, vx: 0,   why: 'Slipped on the wet floor. It was clearly signed.' },
   cart:       { w: 44, h: 50, vx: 0,   why: 'Crashed into the supply cart.' },
   curtain:    { w: 56, h: 0,  vx: 0,   why: 'Tangled in a privacy curtain.' },
+  // night shift
+  table:      { w: 80, h: 46, vx: 0,   why: 'Tripped over the potluck table. Nothing good was left anyway.' },
+  mop:        { w: 33, h: 52, vx: 0,   why: 'Slipped in the mop zone. Freshly mopped, of course.' },
+  iv:         { w: 74, h: 0,  vx: 0,   why: 'Tangled in IV tubing.' },
+  tape:       { w: 72, h: 0,  vx: 0,   why: 'Caught in the caution tape. It was there for a reason.' },
+  // ER
+  stretcher:  { w: 84, h: 63, vx: 150, why: 'Run over by an incoming stretcher. Trauma team, coming through.' },
+  chairs:     { w: 80, h: 47, vx: 0,   why: 'Tripped over the waiting-room chairs. Wait time: 6 hours.' },
+  erpuddle:   { w: 62, h: 16, vx: 0,   why: 'Slipped in rainwater from the ambulance bay.' },
+  paramedic:  { w: 30, h: 84, vx: 120, why: 'Bodychecked by a paramedic. He had the right of way.' },
+  crew:       { w: 48, h: 82, vx: -110, why: 'Ran into the reality-TV crew. That clip is going viral.' },   // walks backwards AHEAD of you while filming
+  slowmo:     { w: 68, h: 82, vx: 18,  why: "Walked into the slow-motion surgical team. They didn't even look back." },
   wheelchair: { w: 40, h: 38, vx: 110, why: 'Flattened by a runaway wheelchair.' },
   intern:     { w: 30, h: 84, vx: 55,  why: 'Collided with a new intern looking for the supply room.' },
   surveyor:   { w: 30, h: 84, vx: 40,  why: 'Cited by the Joint Commission.' },
 };
 const CURTAIN_GAP = 60; // clearance under the curtain: sliding fits, standing does not
 const OB = {}, SN = {};
-for (const k of ['gurney', 'sign', 'cart', 'wheelchair', 'curtain']) {
+let seenNight = {}, runSpawns = 0, curtainSlot = 5;   // early-curtain guarantee: teaches the slide in every run, at a random spot
+const SLIDE_UNDER = ['curtain', 'iv', 'tape'];   // sliding fits under these, standing and jumping don't
+for (const k of ['gurney', 'sign', 'cart', 'wheelchair', 'curtain', 'table', 'mop', 'iv', 'tape', 'stretcher', 'chairs', 'erpuddle']) {
   OB[k] = new Image(); OB[k].src = `art/ob-${k}.png`;
   OB[k].onload = () => { TYPES[k].w = pw(OB[k]); if (k !== 'curtain') TYPES[k].h = ph(OB[k]); };   // hitbox = art size
+  if (k === 'iv' || k === 'tape') OB[k].onload = () => { TYPES[k].w = pw(OB[k]); TYPES[k].h = ph(OB[k]); };
 }
 for (const k of ['coffee', 'donut', 'lunch']) { SN[k] = new Image(); SN[k].src = `art/ob-${k}.png`; }
+const SN_NIGHT = { donut: 'pizza', lunch: 'cake' };   // night shift: leftovers instead of donuts and free lunch (same points)
+for (const k in SN_NIGHT) { const im = new Image(); im.src = `art/ob-${SN_NIGHT[k]}.png`; SN_NIGHT[k] = im; }
+const SN_ER = { donut: ['candy', 'soda'], lunch: ['chips'] };   // ER: vending-machine snacks (same points)
+for (const k in SN_ER) SN_ER[k] = SN_ER[k].map(n => { const im = new Image(); im.src = `art/ob-${n}.png`; return im; });
+const PUDDLE = new Image(); PUDDLE.src = 'art/ob-puddle.png';
+const CALL_LIGHT = { off: new Image(), on: new Image() }; CALL_LIGHT.off.src = 'art/wall-calllight-off.png'; CALL_LIGHT.on.src = 'art/wall-calllight-on.png';
 function drawCurtainArt(o) {
   const im = OB.curtain, k = im.naturalWidth / o.w, railH = 15;          // rail + rings stay unstretched
   const top = CEIL + 2, bottom = GY - CURTAIN_GAP;
   g.drawImage(im, 0, 0, im.naturalWidth, railH * k, o.x, top, o.w, railH);
   g.drawImage(im, 0, railH * k, im.naturalWidth, im.naturalHeight - railH * k, o.x, top + railH, o.w, bottom - top - railH);
 }
-const INSET = { gurney: [7, 8, 7] };   // left, top, right trims of the collision box (the pillow peak doesn't count)
+const INSET = { gurney: [7, 8, 7], table: [5, 10, 5], mop: [4, 18, 4], stretcher: [6, 16, 6], chairs: [4, 6, 6], erpuddle: [8, 10, 8] };   // monitor, coat and splash don't count   // the mop handle doesn't count   // left, top, right trims of the collision box (the pillow peak doesn't count)
 function box(o) {
-  if (o.type === 'curtain') return [o.x, -1e4, o.x + o.w, GY - CURTAIN_GAP];
+  if (SLIDE_UNDER.includes(o.type)) return [o.x, -1e4, o.x + o.w, GY - CURTAIN_GAP];
   const t = INSET[o.type] || [0, 0, 0];
   return [o.x + t[0], GY - o.h + t[1], o.x + o.w - t[2], GY];
 }
 const INTERN = [1, 2, 3, 4].map(i => { const im = new Image(); im.src = `art/intern-walk${i}.png`; return im; });
+const INTERN_NIGHT = [1, 2, 3, 4].map(i => { const im = new Image(); im.src = `art/intern-night-walk${i}.png`; return im; });   // night shift: 30 hours awake
+const NIGHT_INTERN_VX = 30, NIGHT_INTERN_WHY = "Bumped into the night intern. He's been awake for 30 hours.";
+const WALKERS = {}, WALK_RATE = { paramedic: 2, slowmo: .55, crew: 1.3 };   // ER people, 4-frame walks; frames per step (slow-motion is slow)
+for (const k in WALK_RATE) WALKERS[k] = [1, 2, 3, 4].map(i => { const im = new Image(); im.src = `art/${k}-walk${i}.png`; return im; });
 const SURVEYORS = { f: [1, 2, 3, 4].map(i => { const im = new Image(); im.src = `art/surveyor-f-walk${i}.png`; return im; }),
                     m: [1, 2, 3, 4].map(i => { const im = new Image(); im.src = `art/surveyor-m-walk${i}.png`; return im; }) };
 function drawObstacle(o) {
-  if (o.type === 'intern' || o.type === 'surveyor') {
-    const f = (o.type === 'intern' ? INTERN : SURVEYORS[o.who])[Math.floor(o.spin * 1.4) % 4];
+  if (o.type === 'intern' || o.type === 'surveyor' || WALKERS[o.type]) {
+    const f = o.night ? INTERN_NIGHT[Math.floor(o.spin * 1.1) % 4]
+      : WALKERS[o.type] ? WALKERS[o.type][Math.floor(o.spin * WALK_RATE[o.type]) % 4]
+      : (o.type === 'intern' ? INTERN : SURVEYORS[o.who])[Math.floor(o.spin * 1.4) % 4];
     if (ready(f)) {
       const k = SPRITE_H / 360, w = f.naturalWidth * k, h = f.naturalHeight * k, cx = o.x + o.w / 2;
       g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.ellipse(cx, GY + 1, 18, 4, 0, 0, 6.2832); g.fill();
       g.drawImage(f, cx - w / 2, GY - h, w, h);
+      if (o.type === 'crew' && Math.floor(performance.now() / 500) % 2) {   // blinking REC light
+        g.fillStyle = '#e0352b'; g.beginPath(); g.arc(cx - w / 2 + 6, GY - h * .62, 3.2, 0, 6.2832); g.fill();
+        g.font = '700 9px Fredoka,sans-serif'; g.textAlign = 'left'; g.fillText('REC', cx - w / 2 + 11, GY - h * .62 + 3);
+      }
       return;
     }
     o = Object.assign({}, o, { type: 'doctor' });   // fallback while the art loads
@@ -348,8 +421,16 @@ function drawObstacle(o) {
         g.beginPath(); g.moveTo(x + o.w/2 - 7, hy + 6); g.lineTo(x + o.w/2 + 7, hy + 6); g.lineTo(x + o.w/2, hy + 15); g.fill();
       }
     } else {
+      if (o.type === 'mop' && ready(PUDDLE)) g.drawImage(PUDDLE, x - pw(PUDDLE) + 8, GY - ph(PUDDLE) + 3, pw(PUDDLE), ph(PUDDLE));   // the freshly mopped patch in front
       g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.ellipse(x + o.w/2, GY + 1, o.w*.55, 4, 0, 0, 6.2832); g.fill();
       g.drawImage(art, x, GY - o.h, o.w, o.h);
+      if (o.hint) {
+        g.fillStyle = '#ef6f5e'; g.font = '700 15px Fredoka,sans-serif'; g.textAlign = 'center';
+        const hy = GY - CURTAIN_GAP + 22;
+        g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 3.5; g.strokeText('Swipe down!', x + o.w/2, hy);   // readable in the dark
+        g.fillText('Swipe down!', x + o.w/2, hy);
+        g.beginPath(); g.moveTo(x + o.w/2 - 7, hy + 6); g.lineTo(x + o.w/2 + 7, hy + 6); g.lineTo(x + o.w/2, hy + 15); g.fill();
+      }
     }
     return;
   }
@@ -405,12 +486,12 @@ function drawObstacle(o) {
 const SNACKS = { coffee: 10, donut: 25, lunch: 100 };
 const SNACK_BOX = { coffee: [9, 10, 9, 10], donut: [12, 11, 12, 10], lunch: [21, 24, 21, 10] };
 function drawSnack(c, t) {
-  const x = c.x, y = c.y + Math.sin(c.bob) * 2, art = SN[c.kind];
+  const x = c.x, y = c.y + Math.sin(c.bob) * 2, art = c.er ? SN_ER[c.kind][c.v % SN_ER[c.kind].length] : c.night ? SN_NIGHT[c.kind] : SN[c.kind];
   if (ready(art)) {
     const w = pw(art), h = ph(art);
     if (c.kind === 'lunch') for (let k = 0; k < 4; k++) { const a = t * .003 + k * 1.57; g.fillStyle = 'rgba(255,216,74,.9)'; circ(g, x + Math.cos(a)*28, y - 8 + Math.sin(a)*20, 2.2); }
     g.drawImage(art, x - w / 2, y + 10 - h, w, h);
-    if (c.kind === 'lunch') { g.fillStyle = '#ef6f5e'; rr(x - 25, y - h - 3, 50, 12, 3); g.fillStyle = '#fff'; g.font = '700 7.5px Fredoka,sans-serif'; g.textAlign = 'center'; g.fillText('FREE LUNCH', x, y - h + 5.5); }
+    if (c.kind === 'lunch') { g.fillStyle = '#ef6f5e'; rr(x - 25, y - h - 3, 50, 12, 3); g.fillStyle = '#fff'; g.font = '700 7.5px Fredoka,sans-serif'; g.textAlign = 'center'; g.fillText(c.er ? 'VENDING' : c.night ? 'LEFTOVERS' : 'FREE LUNCH', x, y - h + 5.5); }
     return;
   }
   if (c.kind === 'coffee') {
@@ -437,6 +518,7 @@ function drawSnack(c, t) {
 // Wall band = GPT art (art/hall-wall.jpg, ends blended so it repeats). Ceiling and floor are drawn here with
 // colours sampled from the same image, with straight parallel lines so nothing swings while scrolling.
 const WALL_IMG = new Image(); WALL_IMG.src = 'art/hall-wall.jpg';
+const ER_WALL_IMG = new Image(); ER_WALL_IMG.src = 'art/er-wall.jpg';   // ER levels: same size, glows in the same places
 const PX_PER_UNIT = 2.976;                 // art pixels per game unit (nurse 250 px = 84 units)
 const WALL_H = 525 / PX_PER_UNIT;          // wall band height in game units
 const WALL_W = 1232 / PX_PER_UNIT;         // one repeat of the wall strip
@@ -476,7 +558,7 @@ function posterCanvas(p) {
 if (document.fonts) document.fonts.ready.then(() => POSTERS.forEach(p => { p.canvas = null; }));   // redraw once the serif arrives
 let lastPoster = null;
 const PIECES = {};
-for (const k of ['door', 'closet', 'double', 'plate', 'sanitizer', 'clock', 'extinguisher', 'gloves', 'board']) { PIECES[k] = new Image(); PIECES[k].src = `art/wall-${k}.png`; }
+for (const k of ['door', 'closet', 'double', 'plate', 'sanitizer', 'clock', 'extinguisher', 'gloves', 'board', 'er-bay', 'er-sign', 'er-vending', 'er-closet', 'er-closet-open']) { PIECES[k] = new Image(); PIECES[k].src = `art/wall-${k}.png`; }
 const pw = im => im.naturalWidth / PX_PER_UNIT, ph = im => im.naturalHeight / PX_PER_UNIT;   // art size in game units
 const put = (im, x, y) => { if (ready(im)) g.drawImage(im, x, y, pw(im), ph(im)); };
 function drawHall(dist) {
@@ -487,8 +569,9 @@ function drawHall(dist) {
     g.strokeStyle = '#a3bbb8'; g.lineWidth = 1;
     for (let y = WT - 34; y > -40; y -= 34) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
     for (let x = -(lw % 70) - 70; x < W + 70; x += 70) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, WT); g.stroke(); }
-    for (let i = Math.floor(lw / WALL_W) - 1; i * WALL_W - lw < W + WALL_W; i++) for (const lx of LIGHTS) {
+    for (let i = Math.floor(lw / WALL_W) - 1; i * WALL_W - lw < W + WALL_W; i++) for (const [j, lx] of LIGHTS.entries()) {
       const x = i * WALL_W - lw + lx;
+      if (j === 1 && nightA > .5) { g.fillStyle = '#8b968f'; rr(x - 35, WT - 22, 70, 13, 2.5); g.fillStyle = '#9aa39e'; rr(x - 33, WT - 20.5, 66, 10, 2); continue; }   // night: every other light off
       const gl = g.createRadialGradient(x, WT - 14, 4, x, WT - 14, 60); gl.addColorStop(0, 'rgba(255,250,225,.55)'); gl.addColorStop(1, 'rgba(255,250,225,0)');
       g.fillStyle = gl; g.fillRect(x - 60, WT - 74, 120, 120);
       g.fillStyle = '#8b968f'; rr(x - 35, WT - 22, 70, 13, 2.5);
@@ -498,13 +581,27 @@ function drawHall(dist) {
   // wall strip (repeats); plain colour until the image has loaded
   if (ready(WALL_IMG)) {
     for (let x = -(lw % WALL_W) - WALL_W; x < W; x += WALL_W) g.drawImage(WALL_IMG, x, WT, WALL_W + .5, WALL_H);
+    if (erA > .01 && ready(ER_WALL_IMG)) {   // fade into the ER wall
+      g.globalAlpha = Math.min(1, erA);
+      for (let x = -(lw % WALL_W) - WALL_W; x < W; x += WALL_W) g.drawImage(ER_WALL_IMG, x, WT, WALL_W + .5, WALL_H);
+      g.globalAlpha = 1;
+    }
   } else { g.fillStyle = '#d2e9df'; g.fillRect(0, WT, W, WALL_H); }
   // doors and wall details (GPT art), laid out in 300-unit slots; the hash of the slot number picks the mix
   for (let i = Math.floor(lw / 300) - 1; i * 300 - lw < W + 300; i++) {
     const x = i*300 - lw + 30, h = hash(i), h2 = hash(i + 917), room = 300 + (i % 60 + 60) % 60;
-    const kind = h < .62 ? 'door' : h < .82 ? 'closet' : 'double';
-    const d = PIECES[kind], dw = pw(d);
+    const kind = h < .62 ? 'door' : h < .82 ? 'closet' : 'double', er = erA > .5;
+    const d = er && kind === 'double' ? PIECES['er-bay'] : er && kind === 'closet' ? PIECES['er-closet'] : PIECES[kind], dw = pw(d);   // ER: ambulance bay and supply closet
     put(d, x, WB - ph(d));
+    if (er && kind === 'double' && ready(PIECES['er-sign'])) {   // red EMERGENCY sign over the ambulance bay
+      const sg = PIECES['er-sign'], sx = x + dw / 2 - pw(sg) / 2, sy = WB - ph(d) - ph(sg) - 5;
+      put(sg, sx, sy);
+      g.fillStyle = '#fff'; g.font = '700 12px Fredoka,sans-serif'; g.textAlign = 'center'; g.fillText('EMERGENCY', sx + pw(sg) / 2, sy + ph(sg) / 2 + 4);
+    }
+    if (nightA > .5 && kind !== 'double' && hash(i + 555) < .45) {   // night: call lights over some doors, a few of them on
+      const lit = hash(i + 556) < .5 && Math.floor(performance.now() / 600 + i) % 2, im = lit ? CALL_LIGHT.on : CALL_LIGHT.off;
+      if (ready(im)) g.drawImage(im, x + dw / 2 - pw(im) / 2, WB - ph(d) - ph(im) + 2, pw(im), ph(im));
+    }
     if (kind === 'door' && ready(PIECES.plate)) {           // room sign beside the door at eye level (visible under the top bar)
       const p = PIECES.plate, px = x + dw + 8, py = WB - 112;
       put(p, px, py);
@@ -514,6 +611,7 @@ function drawHall(dist) {
     const gap0 = x + dw + 14, gap1 = x + 300 - 16;
     if (kind === 'door') put(PIECES.sanitizer, gap0 + 4, WB - 86);                   // sanitizer under the room sign
     const h3 = hash(i + 333), cxp = (gap0 + gap1) / 2 + (kind === 'door' ? 28 : 0);
+    if (er && kind !== 'double' && h2 < .3) { const v = PIECES['er-vending']; put(v, cxp - pw(v) / 2, WB - ph(v)); continue; }   // ER vending machine
     if (kind !== 'double' && h3 < .34) {                          // a poster in this gap
       const p = POSTERS[Math.floor(hash(i + 77) * POSTERS.length)], pc = posterCanvas(p);
       if (pc) { const ph2 = 44 * pc.height / pc.width, top = WB - 58 - ph2;
@@ -552,8 +650,12 @@ function getBest(i) { try { return +localStorage.getItem(bestKey(i)) || 0; } cat
 function start(i) {
   ni = i; nurse = NURSES[i];
   dist = 0; speed = START_SPEED; h = 0; vh = 0; grounded = true; sliding = 0; queueSlide = false; phase = 0;
-  obs = []; snacks = []; dust = []; points = 0; counts = { coffee: 0, donut: 0, lunch: 0 }; nextAt = 420; deadTimer = 0; pops = []; curtainsSeen = 0;
-  ev = null; nextEvent = 0; setBanner(''); lastPoster = null; tier = 0; rushPending = false;
+  obs = []; snacks = []; dust = []; points = 0; counts = { coffee: 0, donut: 0, lunch: 0 }; nextAt = 420; deadTimer = 0; pops = []; curtainsSeen = 0; seenNight = {};
+  runSpawns = 0; curtainSlot = 4 + Math.floor(Math.random() * 3);   // the 4th, 5th or 6th obstacle is a curtain if none came yet
+  ev = null; nextEvent = 0; setBanner(''); lastPoster = null;
+  lvl = startLvl; endless = 0; levelPending = startLvl > 0;           // a practice start shows that level's banner
+  dist = LEVELS[lvl].at * 40; nextAt = dist + 420;                    // score() = dist/40 + points, so this starts at the level's score
+  nightA = isNight(lvl) ? 1 : 0; erA = isER(lvl) ? 1 : 0; paceNow = pace();
   state = 'play';
   $('menu').classList.add('hide'); $('over').classList.add('hide'); setBars(true);
 }
@@ -567,27 +669,38 @@ function slide() {
   if (grounded) sliding = SLIDE_TIME; else { vh = -FAST_FALL; queueSlide = true; }
 }
 function pickType() {
+  if (curtainsSeen === 0 && runSpawns === curtainSlot) return 'curtain';
   const r = Math.random();
   if (ev && ev.type === 'jc' && (r < JC_SURVEYOR_SHARE || ev.t >= ev.dur)) return 'surveyor';   // past the time, only surveyors until the minimum is met
   if (dist < 1200) return r < .4 ? 'gurney' : r < .7 ? 'sign' : 'cart';
-  const mix = [['gurney', .16], ['sign', .12], ['cart', .13], ['curtain', .30], ['wheelchair', .14], ['intern', .15]];
+  const mix = isER(lvl)   // ER: incoming stretchers, waiting-room chairs, rain puddles (night intern on the ER night shift)
+    ? [['stretcher', .12], ['chairs', .10], ['erpuddle', .08], ['cart', .07], ['curtain', .15], ['wheelchair', .06], ['intern', .11], ['sign', .07], ['paramedic', .10], ['slowmo', .07], ['crew', .07]]
+    : isNight(lvl)   // night: potluck table for the gurney, mop bucket for the sign, IV tubing and caution tape share the curtain's slot
+    ? [['table', .16], ['mop', .12], ['cart', .08], ['curtain', .25], ['wheelchair', .14], ['intern', .25]]
+    : [['gurney', .16], ['sign', .12], ['cart', .13], ['curtain', .30], ['wheelchair', .14], ['intern', .15]];
   let acc = 0; for (const [k, p] of mix) { acc += p; if (r < acc) return k; }
   return 'gurney';
 }
-function addSnack(kind, x, y, j = 0) { snacks.push({ kind, x, y, bob: j }); }
+function addSnack(kind, x, y, j = 0) {
+  const er = kind !== 'coffee' && isER(lvl);   // the ER has vending snacks, even at night
+  snacks.push({ kind, x, y, bob: j, er, v: Math.floor(Math.random() * 2), night: !er && kind !== 'coffee' && isNight(lvl) });
+}
 function spawn() {
+  runSpawns++;
   const type = pickType(), T = TYPES[type];
   const o = { type, x: W + 40, w: T.w, h: T.h, vx: T.vx, spin: 0 };
   if (type === 'curtain' && curtainsSeen++ < 2) o.hint = true;
+  if ((type === 'iv' || type === 'tape') && !seenNight[type]) { seenNight[type] = true; o.hint = true; }   // first one of each gets the hint
+  if (type === 'intern' && isNight(lvl)) { o.night = true; o.vx = NIGHT_INTERN_VX; o.why = NIGHT_INTERN_WHY; }   // the shuffling night intern
   if (type === 'surveyor') { o.who = Math.random() < .5 ? 'f' : 'm'; if (ev && ev.type === 'jc') ev.sv++; }
   obs.push(o);
   if (ev && ev.type === 'jc') { nextAt = dist + speed * (.7 + Math.random() * .6) + 120 + 110; return; }   // no snacks during a visit
   const r = Math.random();
   if (r < .05 && type !== 'curtain') addSnack('lunch', o.x + o.w/2, GY - o.h - 70);
-  else if (type === 'gurney' && r < .6) [-.2, .5, 1.2].forEach((k, j) => addSnack(j === 1 && Math.random() < .4 ? 'donut' : 'coffee', o.x + 10 + k*40, GY - 95 - (j === 1 ? 20 : 0), j));
+  else if ((type === 'gurney' || type === 'table') && r < .6) [-.2, .5, 1.2].forEach((k, j) => addSnack(j === 1 && Math.random() < .4 ? 'donut' : 'coffee', o.x + 10 + k*40, GY - 95 - (j === 1 ? 20 : 0), j));
   else if (r < .55) { const cx = o.x + o.w + speed * .45 + (o.vx ? 80 : 0); for (let j = 0; j < 3; j++) addSnack('coffee', cx + j*26, GY - 22, j); }
   else if (r < .75) addSnack('donut', o.x + o.w + speed * .5 + (o.vx ? 80 : 0), GY - 112);
-  nextAt = dist + speed * (.85 + Math.random() * .9) + 120 + (o.vx ? 110 : 0);
+  nextAt = dist + (speed * (.85 + Math.random() * .9) + 120 + (o.vx ? 110 : 0)) * (lvl === 0 ? LEVEL1_GAP : lvl === 1 ? LEVEL2_GAP : isER(lvl) ? ER_GAP : 1);
 }
 
 // ===== Hallway events =====
@@ -616,7 +729,7 @@ function score() { return Math.floor(dist / 40) + points; }
 function showOver() {
   state = 'over'; setBars(false); setBanner('');
   const m = Math.floor(dist / 40), s = score(), best = getBest(ni), isBest = s > best;
-  if (isBest) { try { localStorage.setItem(bestKey(ni), String(s)); } catch (e) {} }
+  if (isBest && startLvl === 0) { try { localStorage.setItem(bestKey(ni), String(s)); } catch (e) {} }
   $('why').textContent = why;
   $('quote').textContent = `“${nurse.oops || 'Oops!'}”`;
   $('final').textContent = s + ' pts';
@@ -624,7 +737,9 @@ function showOver() {
   if (counts.coffee) parts.push(`${counts.coffee} coffee${counts.coffee > 1 ? 's' : ''}`);
   if (counts.donut) parts.push(`${counts.donut} donut${counts.donut > 1 ? 's' : ''}`);
   if (counts.lunch) parts.push(`${counts.lunch} free lunch${counts.lunch > 1 ? 'es' : ''}`);
-  parts.push(isBest ? 'new best!' : 'best ' + best);
+  parts.push(LEVELS[lvl].name);
+  if (startLvl > 0) parts.push('practice run, not saved');
+  else parts.push(isBest ? 'new best!' : 'best ' + best);
   $('overStats').textContent = parts.join(' · ');
   const oc = $('overHead').getContext('2d'); oc.clearRect(0, 0, 300, 300);
   const cr = nurse.pimg && nurse.pimg.crash && nurse.pimg.crash[0];
@@ -662,15 +777,21 @@ function update(dt) {
     }
   }
   const rush = ev && ev.type === 'code' ? CODE_SPEED : 1;
-  // speed tiers at score milestones, with a banner when one kicks in
-  while (tier < SPEED_TIERS.length && score() >= SPEED_TIERS[tier][0]) {
-    tier++; rushPending = true;
+  // levels change at score milestones, with a banner when one begins
+  while (lvl < LEVELS.length - 1 && score() >= LEVELS[lvl + 1].at) { lvl++; levelPending = true; }
+  const steps = lvl === LEVELS.length - 1 ? Math.floor((score() - LEVELS[lvl].at) / ENDLESS_STEP) : 0;
+  if (steps > endless) { endless = steps; if (!levelPending) rushPending = true; }
+  nightA += ((isNight(lvl) ? 1 : 0) - nightA) * Math.min(1, dt * 1.5);   // the lights fade rather than snap
+  erA += ((isER(lvl) ? 1 : 0) - erA) * Math.min(1, dt * 1.5);
+  if (levelPending && !ev && $('banner').className !== 'jcpass') {
+    levelPending = false; const L = LEVELS[lvl];
+    if (L.banner) { setBanner(`${L.name}: ${L.banner}`, 'level'); setTimeout(() => { if (!ev && $('banner').className === 'level') setBanner(''); }, 3800); }
   }
-  if (rushPending && !ev && $('banner').className !== 'jcpass') {   // also let the inspection banner finish                     // wait for any running event to finish first
-    rushPending = false; setBanner(`Rush hour! Picking up the pace`, 'rush'); setTimeout(() => { if (!ev) setBanner(''); }, 2500);
+  if (rushPending && !ev && !['jcpass', 'level'].includes($('banner').className)) {   // wait for events and other banners to finish
+    rushPending = false; setBanner(`Still no break. Picking up the pace`, 'rush'); setTimeout(() => { if (!ev && $('banner').className === 'rush') setBanner(''); }, 2500);
   }
-  const tierMul = tier ? SPEED_TIERS[tier - 1][1] : 1;
-  speed = Math.min(SPEED_CAP, Math.min(MAX_SPEED, START_SPEED + dist * SPEED_UP) * tierMul * rush);
+  paceNow += (pace() - paceNow) * Math.min(1, dt / PACE_RAMP);   // ease toward the level's pace
+  speed = Math.min(SPEED_CAP, Math.min(MAX_SPEED, START_SPEED + dist * SPEED_UP) * paceNow * rush);
   const dx = speed * dt; dist += dx; phase += dx / 14;
   if (!grounded) {
     const floating = jumpHeld && floatLeft > 0 && vh < 220 && vh > -260;   // hang near the top while held
@@ -683,7 +804,7 @@ function update(dt) {
   obs.forEach(o => { o.x -= dx + o.vx * dt; o.spin += dt * (o.vx ? 6 : 0); }); obs = obs.filter(o => o.x > -120);
   snacks.forEach(c => { c.x -= dx; c.bob += dt * 6; });
   const pb = playerBox();
-  for (const o of obs) if (hit(pb, box(o))) { deadTimer = .7; why = TYPES[o.type].why; break; }
+  for (const o of obs) if (hit(pb, box(o))) { deadTimer = .7; why = o.why || TYPES[o.type].why; break; }
   if (!deadTimer) for (const o of obs) if (o.type === 'surveyor' && !o.passed && o.x + o.w < PX - 16) {
     o.passed = true; points += JC_BONUS; pops.push({ x: PX, y: GY - h - 70, t: 0, v: JC_BONUS, label: 'Survived!' });
   }
@@ -719,6 +840,24 @@ function drawDark(t) {
     g.fillStyle = rg; g.fillRect(x - 60, CEIL - 50, 140, 130);
   }
 }
+// Level looks made in code until the new art arrives. Drawn over the hallway but under the obstacles,
+// so obstacles and the nurse always stay bright and easy to see.
+function drawLook() {
+  const WB = GY - FLOOR_DROP, WT = WB - WALL_H;
+  if (erA > .01 && !ready(ER_WALL_IMG)) {            // ER placeholder until the ER wall art loads
+    g.fillStyle = `rgba(200,60,50,${.85 * erA})`; g.fillRect(0, WB - 30, W, 7);
+    g.fillStyle = `rgba(255,238,225,${.18 * erA})`; g.fillRect(0, 0, W, GY + 40);
+  }
+  if (nightA > .01) {
+    g.fillStyle = `rgba(14,20,52,${NIGHT_DARK * nightA})`; g.fillRect(0, 0, W, H);
+    for (let i = Math.floor(dist / WALL_W) - 1; i * WALL_W - dist < W + WALL_W; i++) {   // pools of light under the lights still on
+      const x = i * WALL_W - dist + LIGHTS[0];
+      const gl = g.createRadialGradient(x, WT, 6, x, WT + 40, 170);
+      gl.addColorStop(0, `rgba(255,236,190,${.28 * nightA})`); gl.addColorStop(1, 'rgba(255,236,190,0)');
+      g.fillStyle = gl; g.fillRect(x - 170, WT - 60, 340, 300);
+    }
+  }
+}
 function drawCode(t) {
   const a = eventFade(); if (!a) return;
   const on = Math.floor(t / 250) % 2;
@@ -732,6 +871,7 @@ function render(t) {
   g.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
   const d = state === 'menu' ? t * 0.08 : dist;
   drawHall(d);
+  if (state !== 'menu') drawLook();
   if (state === 'menu') { drawNurse(NURSES[ni], PX, GY, 'run', t / 90, 'ok'); return; }
   snacks.forEach(c => drawSnack(c, t));
   obs.filter(o => o.type !== 'curtain').forEach(drawObstacle);
@@ -781,9 +921,9 @@ addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'ArrowUp' || e.k
 document.addEventListener('visibilitychange', () => { last = performance.now(); });
 
 // ===== Leaderboard =====
-// The board is loaded when the game opens, so the game can tell at once whether a run makes the Hall of Fame.
+// The board is loaded when the game opens, so the game can tell at once whether a run makes the leaderboard.
 // Submitting happens in the background; if the server can't be reached, the leaderboard simply stays hidden.
-let board = null, lbScore = 0, lbSent = false, lbRunChar = '';
+let board = null, lbScore = 0, lbSent = false, lbRunChar = '', lbRunLevel = 1;
 const NAME_KEY = 'chemo-floor-name';
 const lbName = () => { try { return localStorage.getItem(NAME_KEY) || ''; } catch (e) { return ''; } };
 // Talk to Supabase's REST API with plain fetch: no library needed.
@@ -792,9 +932,9 @@ function sb(path, body, extra = {}) {
     headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...extra } })
     .then(r => { if (!r.ok) throw new Error(r.status); return r.status === 204 || r.status === 201 ? null : r.json(); });
 }
-// The database answers with {player, points, nurse, played_on}; the game uses {name, score, char, date}.
+// The database answers with {player, points, nurse, played_on, level}; the game uses {name, score, char, date, level}.
 const fetchBoard = () => sb('rpc/hall_of_fame', { p_game: GAME_ID, p_limit: BOARD_SIZE })
-  .then(rows => rows.map(r => ({ name: r.player, score: r.points, char: r.nurse, date: r.played_on })));
+  .then(rows => rows.map(r => ({ name: r.player, score: r.points, char: r.nurse, date: r.played_on, level: r.level || 1 })));
 function loadBoard() {
   if (!SUPABASE_URL || !SUPABASE_KEY) return;
   fetchBoard().then(top => { board = top; $('hofMenu').hidden = $('hofOver').hidden = false; }).catch(() => {});
@@ -809,28 +949,30 @@ function qualifies(name, s) {
 }
 function lbNote(text) { $('lbNote').textContent = text; $('lbNote').hidden = !text; }
 function lbOnOver(s) {
-  lbScore = s; lbSent = false; lbRunChar = nurse.name;
-  $('lb').hidden = !board; if (!board) return;
-  $('lbName').value = lbName(); $('lbHof').hidden = true;
+  lbScore = s; lbSent = false; lbRunChar = nurse.name; lbRunLevel = lvl + 1;   // level reached on this run
+  $('lb').hidden = !board || startLvl > 0; if (!board || startLvl > 0) return;   // practice runs (picked a level) don't post
+  $('lbName').value = lbName(); $('lbHof').hidden = true; document.querySelector('#lb .row').hidden = false;
   $('lbSend').disabled = s <= 0; $('lbSend').textContent = 'Submit my score';
-  lbNote(s > 0 && qualifies(lbName() || '?', s) ? 'This score makes the Hall of Fame!' : '');
+  lbNote(s > 0 && qualifies(lbName() || '?', s) ? 'This score makes the leaderboard!' : '');
 }
 function submitScore() {
   if (lbSent || !board) return;
   const name = $('lbName').value.trim().slice(0, 16);
   if (!name) { lbNote('Type your name first.'); $('lbName').focus(); return; }
   try { localStorage.setItem(NAME_KEY, name); } catch (e) {}
-  lbSent = true; $('lbSend').disabled = true; $('lbSend').textContent = 'Sent ✓';
+  lbSent = true; $('lbSend').disabled = true; $('lbSend').textContent = 'Sent ✓'; $('lbName').blur(); document.querySelector('#lb .row').hidden = true;
   const made = qualifies(name, lbScore);
   // instant feedback from the board we already have; the server catches up in the background
-  const entry = { name, score: lbScore, char: lbRunChar, date: new Date().toISOString().slice(0, 10), me: true };
+  const entry = { name, score: lbScore, char: lbRunChar, level: lbRunLevel, date: new Date().toISOString().slice(0, 10), me: true };
   board = board.filter(e => e.name.trim().toLowerCase() !== name.toLowerCase() || e.score >= lbScore);
   if (made) { board.push(entry); board.sort((a, b) => b.score - a.score); board = board.slice(0, BOARD_SIZE); }
   $('lbHof').hidden = !made;
   lbNote(made ? `You're #${board.indexOf(entry) + 1}. Score sent.` : 'Score sent. Not on the board this time.');
-  sb('scores', { game: GAME_ID, name, score: lbScore, nurse: lbRunChar }, { Prefer: 'return=minimal' })
+  const row = { game: GAME_ID, name, score: lbScore, nurse: lbRunChar };
+  sb('scores', { ...row, level: lbRunLevel }, { Prefer: 'return=minimal' })
+    .catch(() => sb('scores', row, { Prefer: 'return=minimal' }))   // database without the level column (before migration 003): save without it
     .then(fetchBoard).then(top => { board = top.map(e => e.name.toLowerCase() === name.toLowerCase() && e.score === lbScore ? { ...e, me: true } : e); })
-    .catch(() => { lbSent = false; $('lbSend').disabled = false; $('lbSend').textContent = 'Try again'; lbNote("Couldn't reach the board. Check your signal and try again."); });
+    .catch(() => { document.querySelector('#lb .row').hidden = false; lbSent = false; $('lbSend').disabled = false; $('lbSend').textContent = 'Try again'; lbNote("Couldn't reach the board. Check your signal and try again."); });
 }
 function showHof(from) {
   const ol = $('hofList'); ol.innerHTML = '';
@@ -841,7 +983,8 @@ function showHof(from) {
     if (n) drawHead(c.getContext('2d'), 34, 36, 22, n, 'ok');
     else { const g = c.getContext('2d'); g.fillStyle = '#c9d8d3'; g.beginPath(); g.arc(34, 34, 30, 0, 7); g.fill(); g.fillStyle = '#1f776c'; g.font = '700 30px Fredoka,sans-serif'; g.textAlign = 'center'; g.fillText((e.char || '?')[0], 34, 45); }
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = e.name;
-    const sm = document.createElement('small'); sm.textContent = `${e.char || ''}${e.date ? ' · ' + new Date(e.date + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''}`; nm.append(sm);
+    const lvName = (LEVELS[(e.level || 1) - 1] || { name: `Level ${e.level}` }).name;
+    const sm = document.createElement('small'); sm.textContent = `${e.char || ''} · ${lvName}${e.date ? ' · ' + new Date(e.date + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''}`; nm.append(sm);
     const rk = document.createElement('span'); rk.className = 'rk'; rk.textContent = i + 1;
     const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = e.score;
     li.append(rk, c, nm, sc); ol.append(li);
@@ -858,20 +1001,34 @@ loadBoard();
 
 // ===== Menus =====
 // Build the character cards only once every image has loaded, so the menu never shows placeholders.
+function buildLevelPick() {
+  if (!DEV_TOOLS) return;
+  const row = document.querySelector('#levelPick .lvRow'); row.innerHTML = '';
+  LEVELS.forEach((L, i) => {
+    const b = document.createElement('button'); b.textContent = i + 1; b.title = L.name;
+    if (i === startLvl) b.className = 'on';
+    b.addEventListener('click', () => { startLvl = i; buildLevelPick(); });
+    row.append(b);
+  });
+  const lab = document.querySelector('#levelPick small'); lab.textContent = `Testing only: tap a number, then a nurse. Starts at level ${startLvl + 1}, ${LEVELS[startLvl].name}.`;
+  $('levelPick').hidden = false;
+}
 function buildMenu() {
+  buildLevelPick();
   const pick = $('pick'); pick.innerHTML = '';
   NURSES.forEach((n, i) => {
     const b = document.createElement('button');
     const c = document.createElement('canvas'); c.width = c.height = 160;
     drawHead(c.getContext('2d'), 80, 86, 50, n, 'ok');
     const label = document.createElement('div'); label.textContent = n.name;
-    b.append(c, label);
+    const play = document.createElement('span'); play.className = 'play'; play.textContent = '▶ Play';
+    b.append(c, label, play);
     b.addEventListener('click', () => start(i));
     b.addEventListener('pointerenter', () => { ni = i; });
     pick.append(b);
   });
 }
-const ALL_ART = [WALL_IMG, ...POSTERS.map(p => p.img), ...Object.values(PIECES), ...Object.values(OB), ...Object.values(SN), ...INTERN, ...SURVEYORS.f, ...SURVEYORS.m,
+const ALL_ART = [...Object.values(WALKERS).flat(), WALL_IMG, ER_WALL_IMG, ...SN_ER.donut, ...SN_ER.lunch, ...POSTERS.map(p => p.img), ...Object.values(PIECES), ...Object.values(OB), ...Object.values(SN), ...INTERN, ...INTERN_NIGHT, PUDDLE, CALL_LIGHT.on, CALL_LIGHT.off, ...Object.values(SN_NIGHT), ...SURVEYORS.f, ...SURVEYORS.m,
   ...NURSES.flatMap(n => [n.img, ...Object.values(n.pimg || {}).flat()]).filter(Boolean)];
 let artReady = false, loaded = 0;
 const loadedOne = im => new Promise(res => {
@@ -883,7 +1040,7 @@ Promise.race([Promise.all(ALL_ART.map(loadedOne)), new Promise(res => setTimeout
   $('loading').classList.add('hide'); $('menu').classList.remove('hide');
 });
 $('again').addEventListener('click', () => start(ni));
-$('change').addEventListener('click', () => { state = 'menu'; $('over').classList.add('hide'); $('menu').classList.remove('hide'); });
+$('change').addEventListener('click', () => { state = 'menu'; nightA = erA = 0; $('over').classList.add('hide'); $('menu').classList.remove('hide'); });
 
 let last = performance.now();
 function loop(now) {
