@@ -215,15 +215,15 @@ function drawSprite(n, x, fy, pose, ph) {
 }
 
 // ===== Feel: tweak these =====
-const START_SPEED = 260, MAX_SPEED = 380, SPEED_UP = 0.0035; // px/s, and px/s gained per px run: the day shift builds gently to 380 by about 1,000 points
+const START_SPEED = 260, MAX_SPEED = 380, SPEED_UP = 0.007; // px/s, and px/s gained per px run: the day shift builds to 380 by about 500 points (when the night shift starts)
 // ===== Levels: where each starts (score), its pace, its look, and the banner when it begins =====
 // pace = [at the start of the level, at its end] x the top day speed. Each new level starts a bit slower and builds up.
 const LEVELS = [
   { name: 'Day shift',         at: 0,    pace: [1, 1],       look: 'day',     banner: '' },
-  { name: 'Night shift',       at: 1000, pace: [.8, .88],    look: 'night',   banner: 'Congratulations, you get to work a double!' },
-  { name: 'Floated to the ER', at: 2000, pace: [.84, .92],   look: 'er',      banner: "Surprise! You've been floated to the ER." },
-  { name: 'ER night shift',    at: 3000, pace: [.88, .96],   look: 'ernight', banner: "We're over capacity. We need you to work another double." },
-  { name: 'Day shift again',   at: 4000, pace: [1, 1],        look: 'day',     banner: "Hope you didn't need any sleep. Your normal shift starts again." },
+  { name: 'Night shift',       at: 500,  pace: [.8, .88],    look: 'night',   banner: 'Congratulations, you get to work a double!' },
+  { name: 'Floated to the ER', at: 1000, pace: [.84, .92],   look: 'er',      banner: "Surprise! You've been floated to the ER." },
+  { name: 'ER night shift',    at: 1500, pace: [.88, .96],   look: 'ernight', banner: "We're over capacity. We need you to work another double." },
+  { name: 'Day shift again',   at: 2000, pace: [1, 1],        look: 'day',     banner: "Hope you didn't need any sleep. Your normal shift starts again." },
 ];
 const ENDLESS_STEP = 1000, ENDLESS_GAIN = 1.10;   // last level: 10% faster every 1,000 points, forever
 const SPEED_CAP = 2000;                           // never faster than this
