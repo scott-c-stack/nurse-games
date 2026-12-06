@@ -1,0 +1,17 @@
+# Reads the Chemo Floor Runner leaderboard from Supabase and prints it.
+# Run by hand from the Actions tab (or by Claude). Uses the same public
+# publishable key the game uses; it can only read the leaderboard.
+name: Leaderboard check
+on:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read the top 10
+        run: |
+          curl -sS -m 30 -X POST "https://vgbhtfaemakcyohmzmjy.supabase.co/rest/v1/rpc/hall_of_fame" \
+            -H "apikey: sb_publishable_ASgsxQC4HC_7SuNWXh6whg_-6UwEbOL" \
+            -H "Content-Type: application/json" \
+            -d '{"p_game":"runner","p_limit":10}' \
+            -w "\nHTTP %{http_code}\n" || echo "Could not reach Supabase (paused or down)"
