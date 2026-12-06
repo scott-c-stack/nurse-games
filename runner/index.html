@@ -71,7 +71,7 @@ h1{font-size:40px}h2{font-size:32px}
 .linkBtn[hidden]{display:none}
 #lb .row[hidden]{display:none}
 #lb{margin:10px 0 4px;padding:12px;border-radius:16px;background:#eef4f1}
-#lb[hidden],#lbNote[hidden],.lbHof[hidden]{display:none}
+#lb[hidden],#lbNote[hidden],.lbHof[hidden],#lbOffline[hidden]{display:none}
 #lb .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 #lbName{flex:1 1 140px;max-width:200px;min-height:44px;border:2px solid #c9d8d3;border-radius:14px;padding:6px 12px;font:500 17px Fredoka,sans-serif;color:var(--ink);background:#fff;-webkit-user-select:text;user-select:text;touch-action:manipulation}
 #lbSend{margin:0}
@@ -79,6 +79,7 @@ h1{font-size:40px}h2{font-size:32px}
 #lbNote{margin:8px 0 0;font-size:15px}
 .lbHof{font-weight:700;color:#c98a00;font-size:18px}
 .hofBtn{background:#ffd84a;color:#4a3b00}
+.hofBtn[hidden]{display:none}   /* .btn sets display, so hidden needs its own rule */
 #hofList{list-style:none;margin:12px 0 6px;padding:0;text-align:left}
 #hofList li{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:12px;font-size:17px}
 #hofList li:nth-child(odd){background:#eef4f1}
@@ -139,6 +140,7 @@ h1{font-size:40px}h2{font-size:32px}
       <button class="btn" id="again">Run again</button>
       <button class="btn alt" id="change">Change nurse</button>
     </div>
+    <p class="sub" id="lbOffline" hidden style="font-size:14px">Connecting to the leaderboard…</p>
     <div id="lb" hidden>
       <p class="lbHof" id="lbHof" hidden>🏆 You made the leaderboard!</p>
       <div class="row">
@@ -753,6 +755,10 @@ function showOver() {
     $('posterTitle').textContent = lastPoster.title; $('posterCaption').textContent = lastPoster.caption;
   }
   lbOnOver(s);
+  if (!board && SUPABASE_URL && startLvl === 0) {   // the board didn't load earlier (database asleep, bad signal): try again now
+    lbNoteOffline('Connecting to the leaderboard…');
+    loadBoard().then(() => { if (state === 'over') { lbOnOver(s); lbNoteOffline(board ? '' : "The leaderboard can't be reached right now. Your best score is still saved on this phone."); } });
+  }
   $('over').classList.remove('hide');
 }
 
@@ -936,8 +942,8 @@ function sb(path, body, extra = {}) {
 const fetchBoard = () => sb('rpc/hall_of_fame', { p_game: GAME_ID, p_limit: BOARD_SIZE })
   .then(rows => rows.map(r => ({ name: r.player, score: r.points, char: r.nurse, date: r.played_on, level: r.level || 1 })));
 function loadBoard() {
-  if (!SUPABASE_URL || !SUPABASE_KEY) return;
-  fetchBoard().then(top => { board = top; $('hofMenu').hidden = $('hofOver').hidden = false; }).catch(() => {});
+  if (!SUPABASE_URL || !SUPABASE_KEY) return Promise.resolve();
+  return fetchBoard().then(top => { board = top; $('hofMenu').hidden = $('hofOver').hidden = false; }).catch(() => {});
 }
 // Would this score make the board? One spot per name: only your best counts.
 function qualifies(name, s) {
@@ -948,8 +954,11 @@ function qualifies(name, s) {
   return board.length < BOARD_SIZE || s > board[board.length - 1].score;
 }
 function lbNote(text) { $('lbNote').textContent = text; $('lbNote').hidden = !text; }
+function lbNoteOffline(msg) {   // say so plainly instead of hiding the leaderboard
+  $('lbOffline').textContent = msg || ''; $('lbOffline').hidden = !msg;
+}
 function lbOnOver(s) {
-  lbScore = s; lbSent = false; lbRunChar = nurse.name; lbRunLevel = lvl + 1;   // level reached on this run
+  lbNoteOffline(''); lbScore = s; lbSent = false; lbRunChar = nurse.name; lbRunLevel = lvl + 1;   // level reached on this run
   $('lb').hidden = !board || startLvl > 0; if (!board || startLvl > 0) return;   // practice runs (picked a level) don't post
   $('lbName').value = lbName(); $('lbHof').hidden = true; document.querySelector('#lb .row').hidden = false;
   $('lbSend').disabled = s <= 0; $('lbSend').textContent = 'Submit my score';
