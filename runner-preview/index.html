@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Chemo Floor Runner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a cheerful break-room gift; silly, warm, quick to read on a phone.
+   IDEA: a hospital hallway seen side-on, like a ward corridor at 6:55 a.m.
+   PICTURE: the game fills the whole screen; menus float over it as cards.
+   COLOUR and TYPE: mint walls, teal handrail, coral accent; Fredoka throughout.
+   LAYOUT: full-viewport canvas, HUD on top, centred cards for menu and game over. */
+:root{color-scheme:light;--coral:#ef6f5e;--teal:#1f776c;--ink:#1d2b2a;--card:#fffdf8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfdcd8;font-family:Fredoka,system-ui,sans-serif;color:var(--ink);touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#cv{position:fixed;inset:0;width:100vw;height:100dvh;display:block;touch-action:none}
+.bar{position:fixed;left:0;right:0;z-index:2;color:#fff;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+#hud[hidden],#pad[hidden]{display:none}
+#hud{top:0;display:flex;justify-content:space-between;align-items:flex-end;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;background:linear-gradient(rgba(16,36,34,.66),rgba(16,36,34,.42));pointer-events:none}
+#hud small{display:block;font-size:13px;font-weight:500;opacity:.85}
+#hud .big{font-size:34px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+#hud .mid{font-size:22px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+#hud .r{text-align:right}
+#pad{bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 14px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(rgba(16,36,34,.42),rgba(16,36,34,.66))}
+#pad button{min-height:60px;border:2px solid rgba(255,255,255,.5);border-radius:18px;background:rgba(255,255,255,.12);color:#fff;font:700 20px Fredoka,sans-serif;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none}
+#pad button:active,#pad button.on{background:rgba(255,255,255,.3)}
+#pad small{display:block;font-size:12px;font-weight:500;opacity:.8}
+@media(max-height:500px){#hud{padding:calc(env(safe-area-inset-top) + 6px) 16px 6px}#hud .big{font-size:26px}#hud .mid{font-size:18px}#pad{left:auto;right:auto;width:100%;padding:6px 14px calc(env(safe-area-inset-bottom) + 6px)}#pad button{min-height:44px;font-size:16px}#pad small{display:none}}
+.mult{color:#ffd84a}
+#banner{position:fixed;z-index:3;top:calc(env(safe-area-inset-top) + 74px);left:50%;transform:translateX(-50%);max-width:92vw;padding:8px 16px;border-radius:14px;font-weight:700;font-size:17px;color:#fff;text-align:center;pointer-events:none;white-space:normal;line-height:1.25;width:max-content}
+#banner[hidden]{display:none}
+#banner.code{background:#2457d6;animation:flash .5s steps(2) infinite}
+#banner.dark{background:#7a1220}
+#banner.rush{background:#ef6f5e}
+#banner.jc{background:#1f2a44}
+#banner.jcpass{background:#2f8f5b}
+#banner.level{background:#5b3fa0}
+.lead{margin:6px 0 2px;font-weight:700;font-size:19px;color:var(--coral)}
+.pick .play{display:inline-block;margin-top:6px;padding:3px 14px;border-radius:999px;background:var(--teal);color:#fff;font-weight:700;font-size:15px}
+#levelPick{margin:10px auto 0;padding:8px;border:2px dashed #b9a6e0;border-radius:14px;max-width:320px}
+#levelPick[hidden]{display:none}
+#levelPick small{display:block;font-size:12px;color:#6b5a96;margin-bottom:6px}
+.lvRow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.lvRow button{min-width:44px;min-height:40px;border:2px solid #b9a6e0;border-radius:12px;background:#fff;font:700 15px Fredoka,sans-serif;color:#5b3fa0;cursor:pointer;touch-action:manipulation}
+.lvRow button.on{background:#5b3fa0;color:#fff}
+@keyframes flash{50%{background:#d63434}}
+@media(prefers-reduced-motion:reduce){#banner.code{animation:none}}
+.layer{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(20,40,38,.35)}
+.layer.hide{display:none}
+.card{background:var(--card);border-radius:22px;padding:22px 20px;width:min(440px,100%);text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+h1,h2{margin:0;font-weight:700;line-height:1.05;color:var(--teal)}
+h1{font-size:40px}h2{font-size:32px}
+.card p{margin:8px 0;font-size:17px}
+.sub{color:#5c6b69}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px auto 10px;max-width:300px}
+.pick button{border:3px solid transparent;border-radius:16px;background:#eef4f1;padding:8px 4px 10px;font:500 16px Fredoka,sans-serif;color:var(--ink);cursor:pointer;touch-action:manipulation}
+.pick button:focus-visible,.btn:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.pick canvas{width:100%;aspect-ratio:1;display:block}
+.btn{display:inline-block;min-height:48px;border:0;border-radius:24px;padding:10px 22px;margin:6px 4px 0;font:700 18px Fredoka,sans-serif;background:var(--coral);color:#fff;cursor:pointer;touch-action:manipulation}
+.btn.alt{background:#e3ebe8;color:var(--ink)}
+.score{font-size:52px;font-weight:700;color:var(--coral);line-height:1}
+.tiny{font-size:13px;color:#7a8785;margin-top:12px}
+#overHead{width:96px;height:96px;display:block;margin:2px auto}
+#over .quote{margin:4px 0 0;font-size:24px;font-weight:700;color:#ef6f5e}
+.card{max-height:100%;overflow:auto}
+.overBtns{display:flex;gap:8px;justify-content:center;margin:6px 0 2px}
+.overBtns .btn{flex:1 1 0;max-width:170px;margin:0;padding:10px 12px}
+.linkBtn{border:0;background:none;color:var(--teal);font:600 15px Fredoka,sans-serif;text-decoration:underline;margin-top:6px;cursor:pointer;touch-action:manipulation}
+.linkBtn[hidden]{display:none}
+#lb .row[hidden]{display:none}
+#lb{margin:10px 0 4px;padding:12px;border-radius:16px;background:#eef4f1}
+#lb[hidden],#lbNote[hidden],.lbHof[hidden]{display:none}
+#lb .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#lbName{flex:1 1 140px;max-width:200px;min-height:44px;border:2px solid #c9d8d3;border-radius:14px;padding:6px 12px;font:500 17px Fredoka,sans-serif;color:var(--ink);background:#fff;-webkit-user-select:text;user-select:text;touch-action:manipulation}
+#lbSend{margin:0}
+#lbSend:disabled{opacity:.6}
+#lbNote{margin:8px 0 0;font-size:15px}
+.lbHof{font-weight:700;color:#c98a00;font-size:18px}
+.hofBtn{background:#ffd84a;color:#4a3b00}
+#hofList{list-style:none;margin:12px 0 6px;padding:0;text-align:left}
+#hofList li{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:12px;font-size:17px}
+#hofList li:nth-child(odd){background:#eef4f1}
+#hofList li.me{outline:2px solid var(--coral)}
+#hofList .rk{width:22px;text-align:right;font-weight:700;color:var(--teal)}
+#hofList canvas{width:34px;height:34px;flex:none}
+#hofList .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hofList .nm small{display:block;font-size:12px;color:#7a8785}
+#hofList .sc{font-weight:700;font-variant-numeric:tabular-nums}
+#lastPoster{display:flex;align-items:center;justify-content:center;gap:14px;margin:10px 0 4px;text-align:left}
+#lastPoster[hidden]{display:none}
+#lastPoster canvas{width:82px;height:auto;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+#lastPoster small{display:block;font-size:13px;color:#7a8785}
+#lastPoster b{display:block;font:700 22px 'Cormorant Garamond',Georgia,serif;letter-spacing:.12em}
+#lastPoster span{display:block;font:600 17px 'Cormorant Garamond',Georgia,serif;font-style:italic}
+.card{max-height:100%;overflow:auto}
+@media(max-height:500px){.layer{padding:8px}.card{padding:12px 16px;width:min(560px,100%)}h1{font-size:28px}h2{font-size:24px}.card p{margin:4px 0;font-size:15px}.pick{margin:8px auto 4px;max-width:330px}.kb,.tiny{display:none}#overHead{width:80px;height:80px}#lastPoster{display:none!important}.score{font-size:36px}.btn{margin-top:4px}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="bar" id="hud" hidden>
+  <div><small>Score</small><span class="big" id="dist">0</span> <span id="mult" class="mult mid"></span></div>
+  <div class="r"><small>Snacks</small><span class="mid" id="snk">0</span></div>
+</div>
+<div class="bar" id="pad" hidden>
+  <button id="bJump" aria-label="Jump">▲ Jump<small>or tap anywhere</small></button>
+  <button id="bSlide" aria-label="Slide">▼ Slide<small>or swipe down</small></button>
+</div>
+
+<div id="banner" hidden></div>
+<div class="layer" id="loading">
+  <div class="card"><h2>Clocking in…</h2><p class="sub" id="loadText">Loading the hallway</p></div>
+</div>
+<div class="layer hide" id="menu">
+  <div class="card">
+    <h1>Chemo Floor Runner</h1>
+    <p class="sub">The break room is at the end of the hall. Probably.</p>
+    <p class="lead">Tap a nurse to start your shift</p>
+    <div class="pick" id="pick"></div>
+    <p><b>Tap</b> to jump · <b>swipe down</b> to slide</p>
+    <p class="sub" style="font-size:15px">Coffee 10 · donut 25 · free lunch 100</p>
+    <p class="sub kb" style="font-size:15px">Keyboard: Space or ↑ to jump, ↓ to slide</p>
+    <button class="btn hofBtn" id="hofMenu" hidden>🏆 Leaderboard</button>
+    <div id="levelPick" hidden><small></small><div class="lvRow"></div></div>
+  </div>
+</div>
+
+<div class="layer hide" id="over">
+  <div class="card">
+    <h2>Shift over!</h2>
+    <p class="quote" id="quote"></p>
+    <canvas id="overHead" width="300" height="300"></canvas>
+    <p id="why" class="sub"></p>
+    <div class="score" id="final">0 m</div>
+    <p id="overStats"></p>
+    <div class="overBtns">
+      <button class="btn" id="again">Run again</button>
+      <button class="btn alt" id="change">Change nurse</button>
+    </div>
+    <div id="lb" hidden>
+      <p class="lbHof" id="lbHof" hidden>🏆 You made the leaderboard!</p>
+      <div class="row">
+        <input id="lbName" maxlength="16" placeholder="Your name" autocomplete="nickname" enterkeyhint="send">
+        <button class="btn" id="lbSend">Submit my score</button>
+      </div>
+      <p class="sub" id="lbNote" hidden></p>
+      <button class="linkBtn" id="hofOver" hidden>🏆 See the leaderboard</button>
+    </div>
+    <div id="lastPoster" hidden>
+      <canvas id="posterBig" width="300" height="458"></canvas>
+      <div class="pt"><small>Last poster you passed</small><b id="posterTitle"></b><span id="posterCaption"></span></div>
+    </div>
+  </div>
+</div>
+
+<div class="layer hide" id="hof">
+  <div class="card">
+    <h2>🏆 Leaderboard</h2>
+    <ol id="hofList"></ol>
+    <p class="tiny" id="hofEmpty" hidden>No scores yet. Be the first!</p>
+    <button class="btn" id="hofClose">Back</button>
+  </div>
+</div>
+
+<script>
+{
+'use strict';
+// ===== The three nurses. To use real art, set head to an image path, e.g. 'heads/nurse1.png' =====
+const NURSES = [
+  { name: 'Tami', oops: 'Wahwaw!', scrubs: '#6fa0de', dark: '#4f7fc0', skin: '#f1c7a5', hair: '#cbb89a', style: 'bob',  head: 'art/nurse1-head.png?v=2', poses: { crash: ['art/nurse1-crash.png'], jump: ['art/nurse1-jump1.png', 'art/nurse1-jump2.png', 'art/nurse1-jump3.png'], slide: ['art/nurse1-slide1.png', 'art/nurse1-slide2.png', 'art/nurse1-slide3.png'], run: ['art/nurse1-run1.png?v=2', 'art/nurse1-run2.png?v=2', 'art/nurse1-run3.png?v=2', 'art/nurse1-run4.png?v=2'] } },
+  { name: 'Phillip', oops: 'Well, shit...', scrubs: '#3a3a3a', dark: '#262626', skin: '#f0b48f', hair: '#a0703f', style: 'bob', head: 'art/phillip-head.png?v=3',
+    poses: { crash: ['art/phillip-crash.png'], jump: ['art/phillip-jump1.png', 'art/phillip-jump2.png', 'art/phillip-jump3.png'],
+             slide: ['art/phillip-slide1.png', 'art/phillip-slide2.png', 'art/phillip-slide3.png'],
+             run: ['art/phillip-run1.png', 'art/phillip-run2.png', 'art/phillip-run3.png', 'art/phillip-run4.png'] } },
+];
+NURSES.forEach(n => {
+  if (n.head) { n.img = new Image(); n.img.src = n.head; }
+  n.pimg = {};
+  for (const k in (n.poses || {})) {
+    const load = p => { const im = new Image(); im.src = p; return im; };
+    n.pimg[k] = Array.isArray(n.poses[k]) ? n.poses[k].map(load) : [load(n.poses[k])];
+  }
+});
+const ready = im => im && im.complete && im.naturalWidth > 0;
+const SPRITE_H = 84; // drawn height of a full-figure pose, in game units
+// Full-figure art: one image per pose; missing poses borrow the run pose with a tilt.
+// Run frames play in order, at a rate tied to running speed (one stride cycle = 2 pi of phase).
+function drawSprite(n, x, fy, pose, ph) {
+  const runs = n.pimg.run, owns = n.pimg[pose] || [];
+  let im = runs[0], fallback = true;
+  if (pose === 'run') { const f = Math.floor(ph / (2 * Math.PI) * runs.length) % runs.length; if (ready(runs[f])) im = runs[f]; fallback = false; }
+  else if (owns.length && ready(owns[0])) {
+    let f = 0;
+    // jump: takeoff while rising fast, tuck near the top, coming down while falling
+    if (pose === 'jump') f = vh > 250 ? 0 : vh < -250 ? 2 : 1;
+    // slide: drop in for the first 0.1 s, slide, get up for the last 0.12 s
+    if (pose === 'slide') f = SLIDE_TIME - sliding < .1 ? 0 : sliding < .12 ? 2 : 1;
+    f = Math.min(f, owns.length - 1);
+    im = ready(owns[f]) ? owns[f] : owns[0]; fallback = false;
+  }
+  // every image is drawn at the run frames' scale: 360 px of art = SPRITE_H game units
+  const k = SPRITE_H / 360, w = im.naturalWidth * k, h = im.naturalHeight * k;
+  let rot = 0, sx = 1, sy = 1, lift = 0;
+  if (fallback) {
+    if (pose === 'jump') { rot = -.14; sy = 1.04; }
+    if (pose === 'slide') { rot = -1.3; sx = sy = .72; lift = -14; }
+    if (pose === 'crash') { rot = -.28; }
+  }
+  const dx = pose === 'slide' && !fallback ? -16 : 0; // slide art centred on the slide hitbox
+  g.save(); g.translate(x + dx, fy + lift); g.rotate(rot); g.scale(sx, sy);
+  g.drawImage(im, -w / 2, -h, w, h);
+  g.restore();
+}
+
+// ===== Feel: tweak these =====
+const START_SPEED = 260, MAX_SPEED = 380, SPEED_UP = 0.0035; // px/s, and px/s gained per px run: the day shift builds gently to 380 by about 1,000 points
+// ===== Levels: where each starts (score), its pace, its look, and the banner when it begins =====
+// pace = [at the start of the level, at its end] x the top day speed. Each new level starts a bit slower and builds up.
+const LEVELS = [
+  { name: 'Day shift',         at: 0,    pace: [1, 1],       look: 'day',     banner: '' },
+  { name: 'Night shift',       at: 1000, pace: [.8, .88],    look: 'night',   banner: 'Congratulations, you get to work a double!' },
+  { name: 'Floated to the ER', at: 2000, pace: [.84, .92],   look: 'er',      banner: "Surprise! You've been floated to the ER." },
+  { name: 'ER night shift',    at: 3000, pace: [.88, .96],   look: 'ernight', banner: "We're over capacity. We need you to work another double." },
+  { name: 'Day shift again',   at: 4000, pace: [1, 1],        look: 'day',     banner: "Hope you didn't need any sleep. Your normal shift starts again." },
+];
+const ENDLESS_STEP = 1000, ENDLESS_GAIN = 1.10;   // last level: 10% faster every 1,000 points, forever
+const SPEED_CAP = 2000;                           // never faster than this
+const LEVEL1_GAP = 1.12, LEVEL2_GAP = 1.4;        // obstacles further apart in level 1 (12%) and level 2 (40%: it's dark and new), so more nurses get through
+const PACE_RAMP = 3;                              // seconds to ease into a new level's speed (no sudden jump)
+let paceNow = 1;
+const ER_GAP = 1.3;                               // ER levels: obstacles 30% further apart (busy enough with the ER people)
+const NIGHT_DARK = .42;                           // how dark the night hallway gets (0 = day, 1 = black)
+const DEV_TOOLS = !location.hostname.endsWith('github.io');   // level picker on the dev copy only, never on the nurses' site
+let lvl = 0, startLvl = 0, endless = 0, levelPending = false, rushPending = false, nightA = 0, erA = 0;
+const isNight = l => LEVELS[l].look === 'night' || LEVELS[l].look === 'ernight';
+const isER = l => LEVELS[l].look === 'er' || LEVELS[l].look === 'ernight';
+function pace() {
+  const L = LEVELS[lvl], [p0, p1] = L.pace;
+  if (lvl < LEVELS.length - 1) {   // build from the level's starting pace to its end pace across the level
+    const t = Math.min(1, Math.max(0, (score() - L.at) / (LEVELS[lvl + 1].at - L.at)));
+    return p0 + (p1 - p0) * t;
+  }
+  return p0 * Math.pow(ENDLESS_GAIN, Math.max(0, Math.floor((score() - L.at) / ENDLESS_STEP)));
+}
+const GRAVITY = 2200, JUMP_V = 740, FAST_FALL = 900, SLIDE_TIME = 0.6;
+const FLOAT_GRAVITY = 0.35, FLOAT_TIME = 0.35;   // holding jump: lighter gravity near the top, for up to 0.35 s
+let jumpHeld = false, floatLeft = 0;
+// ===== Shared leaderboard (Supabase). Leave these '' to turn it off. =====
+// Both come from Supabase: Project Settings > API. The publishable key is meant to be public; the database only lets it ADD scores.
+const SUPABASE_URL = 'https://vgbhtfaemakcyohmzmjy.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_ASgsxQC4HC_7SuNWXh6whg_-6UwEbOL';
+const GAME_ID = 'runner', BOARD_SIZE = 10;
+const EVENTS = { code: false, dark: true, jc: true };  // hallway events: Code Blue (off: too close to real work), power flicker, Joint Commission visit
+const JC_SURVEYOR_SHARE = .6, JC_BONUS = 10;           // during a visit: share of obstacles that are surveyors; points per surveyor cleared
+const JC_MIN_SURVEYORS = 4, JC_PASS_BONUS = 50;        // every visit brings at least this many; passing the inspection is worth this
+const EVENT_START_SCORE = 400;   // Code Blue and the power flicker start at this score
+const EVENT_START = { code: 400, dark: 400, jc: 200 };   // earliest score for each event
+const EVENT_GAP = 8000, EVENT_GAP_MIN = .6, EVENT_TIME = 6, CODE_SPEED = 1.25;   // gap in px run (shrinks to 60% as the score climbs), length in s
+const eventGap = () => EVENT_GAP * Math.max(EVENT_GAP_MIN, 1 - (score() - EVENT_START_SCORE) / 2500) * (1 + Math.random() * .4);
+
+const cv = document.getElementById('cv'), g = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+let W, H, GY, CEIL, PX, scale, dpr;
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const sw = innerWidth, sh = innerHeight;
+  scale = Math.min(sw / (sw < sh ? 290 : 420), sh / 260);   // portrait is zoomed in a little
+  W = sw / scale; H = sh / scale;
+  const hud = document.getElementById('hud'), pad = document.getElementById('pad');
+  const topU = hud && !hud.hidden ? hud.offsetHeight / scale : 0, botU = pad && !pad.hidden ? pad.offsetHeight / scale : 0;
+  GY = Math.min(H - botU - 26, Math.max(topU + 230, H - botU - 150)); // about 150 units of floor below her feet
+  CEIL = Math.max(0, GY - 24 - 525 / 2.976); // the ceiling line = top of the wall strip
+  PX = Math.max(62, W * 0.2);
+  cv.width = Math.round(sw * dpr); cv.height = Math.round(sh * dpr);
+}
+addEventListener('resize', resize); resize();
+
+const hash = i => { const s = Math.sin(i * 12.9898) * 43758.5453; return s - Math.floor(s); };
+const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+const circ = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill(); };
+
+// ===== Drawing the nurse: one head slot + shared body poses =====
+function drawHead(c, cx, cy, r, n, mood) {
+  if (n.img && n.img.complete && n.img.naturalWidth) { c.drawImage(n.img, cx - r*1.3, cy - r*1.3, r*2.6, r*2.6); return; }
+  c.fillStyle = n.hair;
+  if (n.style === 'bun') circ(c, cx - r*.6, cy - r*.8, r*.45);
+  if (n.style === 'pony') { c.beginPath(); c.ellipse(cx - r*1.05, cy + r*.15, r*.32, r*.72, .5, 0, 6.2832); c.fill(); }
+  if (n.style === 'bob') { c.beginPath(); c.ellipse(cx - r*.15, cy + r*.12, r*1.12, r*1.05, 0, 0, 6.2832); c.fill(); }
+  c.fillStyle = n.skin; circ(c, cx, cy, r);
+  c.fillStyle = n.hair; c.beginPath(); c.arc(cx - r*.05, cy - r*.08, r*1.03, Math.PI*1.02, Math.PI*1.98); c.fill();
+  c.fillStyle = 'rgba(239,111,94,.35)'; circ(c, cx + r*.72, cy + r*.32, r*.16);
+  c.fillStyle = '#1d1a19';
+  if (mood === 'oops') {
+    circ(c, cx + r*.2, cy + r*.02, r*.13); circ(c, cx + r*.62, cy + r*.02, r*.13);
+    c.lineWidth = r*.08; c.strokeStyle = '#1d1a19';
+    c.beginPath(); c.moveTo(cx + r*.05, cy - r*.3); c.lineTo(cx + r*.32, cy - r*.24); c.moveTo(cx + r*.5, cy - r*.24); c.lineTo(cx + r*.78, cy - r*.3); c.stroke();
+    circ(c, cx + r*.45, cy + r*.48, r*.15);
+  } else {
+    circ(c, cx + r*.2, cy + r*.02, r*.1); circ(c, cx + r*.62, cy + r*.02, r*.1);
+    c.lineWidth = r*.09; c.strokeStyle = '#1d1a19'; c.lineCap = 'round';
+    c.beginPath(); c.arc(cx + r*.42, cy + r*.28, r*.22, .25, Math.PI - .25); c.stroke();
+  }
+}
+function limb(x, y, ang, len, w, col, endCol) {
+  g.save(); g.translate(x, y); g.rotate(ang);
+  g.fillStyle = col; rr(-w/2, 0, w, len, w/2);
+  if (endCol) { g.fillStyle = endCol; rr(-w/2 - 1, len - 4, w + 5, 4.5, 2); }
+  g.restore();
+}
+function drawNurse(n, x, fy, pose, ph, mood) {
+  g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.ellipse(x, GY + 2, 18, 4, 0, 0, 6.2832); g.fill();
+  if (n.pimg && n.pimg.run && ready(n.pimg.run[0])) { drawSprite(n, x, fy, mood === 'oops' ? 'crash' : pose, ph); return; }
+  if (pose === 'slide') {
+    limb(x - 4, fy - 7, -1.57, 28, 7, n.dark, '#fff');
+    g.save(); g.translate(x - 4, fy - 7); g.rotate(-1.3);
+    g.fillStyle = n.scrubs; rr(-10, -24, 20, 25, 6);
+    g.restore();
+    limb(x - 18, fy - 16, -2.6, 13, 5, n.skin);
+    drawHead(g, x - 40, fy - 18, 17, n, mood);
+    return;
+  }
+  let la, lb, aa, ab;
+  if (pose === 'jump') { la = -.9; lb = .5; aa = -2.6; ab = -2.2; }
+  else { const s = Math.sin(ph); la = s*.75; lb = -s*.75; aa = -s*.8; ab = s*.8; }
+  limb(x, fy - 16, lb, 15, 7, n.dark, '#e9eef0');
+  limb(x - 1, fy - 34, ab, 13, 5, n.skin);
+  g.fillStyle = n.scrubs; rr(x - 10, fy - 38, 20, 25, 6);
+  g.fillStyle = n.skin; g.beginPath(); g.moveTo(x - 3, fy - 38); g.lineTo(x + 5, fy - 38); g.lineTo(x + 1, fy - 32); g.fill();
+  g.fillStyle = '#fff'; g.fillRect(x + 3, fy - 31, 5, 3);
+  limb(x, fy - 16, la, 15, 7, n.scrubs, '#fff');
+  limb(x + 1, fy - 34, aa, 13, 5, n.skin);
+  drawHead(g, x + 2, fy - 53, 17, n, mood);
+}
+
+// ===== Obstacles =====
+const DOC = { skin: '#e6b894', hair: '#9a9a9a', style: 'none' };
+const TYPES = {
+  gurney:     { w: 78, h: 34, vx: 0,   why: 'Tripped over a gurney.' },
+  sign:       { w: 24, h: 42, vx: 0,   why: 'Slipped on the wet floor. It was clearly signed.' },
+  cart:       { w: 44, h: 50, vx: 0,   why: 'Crashed into the supply cart.' },
+  curtain:    { w: 56, h: 0,  vx: 0,   why: 'Tangled in a privacy curtain.' },
+  // night shift
+  table:      { w: 80, h: 46, vx: 0,   why: 'Tripped over the potluck table. Nothing good was left anyway.' },
+  mop:        { w: 33, h: 52, vx: 0,   why: 'Slipped in the mop zone. Freshly mopped, of course.' },
+  iv:         { w: 74, h: 0,  vx: 0,   why: 'Tangled in IV tubing.' },
+  tape:       { w: 72, h: 0,  vx: 0,   why: 'Caught in the caution tape. It was there for a reason.' },
+  // ER
+  stretcher:  { w: 84, h: 63, vx: 150, why: 'Run over by an incoming stretcher. Trauma team, coming through.' },
+  chairs:     { w: 80, h: 47, vx: 0,   why: 'Tripped over the waiting-room chairs. Wait time: 6 hours.' },
+  erpuddle:   { w: 62, h: 16, vx: 0,   why: 'Slipped in rainwater from the ambulance bay.' },
+  paramedic:  { w: 30, h: 84, vx: 120, why: 'Bodychecked by a paramedic. He had the right of way.' },
+  crew:       { w: 48, h: 82, vx: -110, why: 'Ran into the reality-TV crew. That clip is going viral.' },   // walks backwards AHEAD of you while filming
+  slowmo:     { w: 68, h: 82, vx: 18,  why: "Walked into the slow-motion surgical team. They didn't even look back." },
+  wheelchair: { w: 40, h: 38, vx: 110, why: 'Flattened by a runaway wheelchair.' },
+  intern:     { w: 30, h: 84, vx: 55,  why: 'Collided with a new intern looking for the supply room.' },
+  surveyor:   { w: 30, h: 84, vx: 40,  why: 'Cited by the Joint Commission.' },
+};
+const CURTAIN_GAP = 60; // clearance under the curtain: sliding fits, standing does not
+const OB = {}, SN = {};
+let seenNight = {}, runSpawns = 0, curtainSlot = 5;   // early-curtain guarantee: teaches the slide in every run, at a random spot
+const SLIDE_UNDER = ['curtain', 'iv', 'tape'];   // sliding fits under these, standing and jumping don't
+for (const k of ['gurney', 'sign', 'cart', 'wheelchair', 'curtain', 'table', 'mop', 'iv', 'tape', 'stretcher', 'chairs', 'erpuddle']) {
+  OB[k] = new Image(); OB[k].src = `art/ob-${k}.png`;
+  OB[k].onload = () => { TYPES[k].w = pw(OB[k]); if (k !== 'curtain') TYPES[k].h = ph(OB[k]); };   // hitbox = art size
+  if (k === 'iv' || k === 'tape') OB[k].onload = () => { TYPES[k].w = pw(OB[k]); TYPES[k].h = ph(OB[k]); };
+}
+for (const k of ['coffee', 'donut', 'lunch']) { SN[k] = new Image(); SN[k].src = `art/ob-${k}.png`; }
+const SN_NIGHT = { donut: 'pizza', lunch: 'cake' };   // night shift: leftovers instead of donuts and free lunch (same points)
+for (const k in SN_NIGHT) { const im = new Image(); im.src = `art/ob-${SN_NIGHT[k]}.png`; SN_NIGHT[k] = im; }
+const SN_ER = { donut: ['candy', 'soda'], lunch: ['chips'] };   // ER: vending-machine snacks (same points)
+for (const k in SN_ER) SN_ER[k] = SN_ER[k].map(n => { const im = new Image(); im.src = `art/ob-${n}.png`; return im; });
+const PUDDLE = new Image(); PUDDLE.src = 'art/ob-puddle.png';
+const CALL_LIGHT = { off: new Image(), on: new Image() }; CALL_LIGHT.off.src = 'art/wall-calllight-off.png'; CALL_LIGHT.on.src = 'art/wall-calllight-on.png';
+function drawCurtainArt(o) {
+  const im = OB.curtain, k = im.naturalWidth / o.w, railH = 15;          // rail + rings stay unstretched
+  const top = CEIL + 2, bottom = GY - CURTAIN_GAP;
+  g.drawImage(im, 0, 0, im.naturalWidth, railH * k, o.x, top, o.w, railH);
+  g.drawImage(im, 0, railH * k, im.naturalWidth, im.naturalHeight - railH * k, o.x, top + railH, o.w, bottom - top - railH);
+}
+const INSET = { gurney: [7, 8, 7], table: [5, 10, 5], mop: [4, 18, 4], stretcher: [6, 16, 6], chairs: [4, 6, 6], erpuddle: [8, 10, 8] };   // monitor, coat and splash don't count   // the mop handle doesn't count   // left, top, right trims of the collision box (the pillow peak doesn't count)
+function box(o) {
+  if (SLIDE_UNDER.includes(o.type)) return [o.x, -1e4, o.x + o.w, GY - CURTAIN_GAP];
+  const t = INSET[o.type] || [0, 0, 0];
+  return [o.x + t[0], GY - o.h + t[1], o.x + o.w - t[2], GY];
+}
+const INTERN = [1, 2, 3, 4].map(i => { const im = new Image(); im.src = `art/intern-walk${i}.png`; return im; });
+const INTERN_NIGHT = [1, 2, 3, 4].map(i => { const im = new Image(); im.src = `art/intern-night-walk${i}.png`; return im; });   // night shift: 30 hours awake
+const NIGHT_INTERN_VX = 30, NIGHT_INTERN_WHY = "Bumped into the night intern. He's been awake for 30 hours.";
+const WALKERS = {}, WALK_RATE = { paramedic: 2, slowmo: .55, crew: 1.3 };   // ER people, 4-frame walks; frames per step (slow-motion is slow)
+for (const k in WALK_RATE) WALKERS[k] = [1, 2, 3, 4].map(i => { const im = new Image(); im.src = `art/${k}-walk${i}.png`; return im; });
+const SURVEYORS = { f: [1, 2, 3, 4].map(i => { const im = new Image(); im.src = `art/surveyor-f-walk${i}.png`; return im; }),
+                    m: [1, 2, 3, 4].map(i => { const im = new Image(); im.src = `art/surveyor-m-walk${i}.png`; return im; }) };
+function drawObstacle(o) {
+  if (o.type === 'intern' || o.type === 'surveyor' || WALKERS[o.type]) {
+    const f = o.night ? INTERN_NIGHT[Math.floor(o.spin * 1.1) % 4]
+      : WALKERS[o.type] ? WALKERS[o.type][Math.floor(o.spin * WALK_RATE[o.type]) % 4]
+      : (o.type === 'intern' ? INTERN : SURVEYORS[o.who])[Math.floor(o.spin * 1.4) % 4];
+    if (ready(f)) {
+      const k = SPRITE_H / 360, w = f.naturalWidth * k, h = f.naturalHeight * k, cx = o.x + o.w / 2;
+      g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.ellipse(cx, GY + 1, 18, 4, 0, 0, 6.2832); g.fill();
+      g.drawImage(f, cx - w / 2, GY - h, w, h);
+      if (o.type === 'crew' && Math.floor(performance.now() / 500) % 2) {   // blinking REC light
+        g.fillStyle = '#e0352b'; g.beginPath(); g.arc(cx - w / 2 + 6, GY - h * .62, 3.2, 0, 6.2832); g.fill();
+        g.font = '700 9px Fredoka,sans-serif'; g.textAlign = 'left'; g.fillText('REC', cx - w / 2 + 11, GY - h * .62 + 3);
+      }
+      return;
+    }
+    o = Object.assign({}, o, { type: 'doctor' });   // fallback while the art loads
+  }
+  const x = o.x, art = OB[o.type];
+  if (ready(art)) {
+    if (o.type === 'curtain') {
+      g.fillStyle = 'rgba(120,30,40,.16)'; g.beginPath(); g.ellipse(x + o.w/2, GY + 3, o.w*.7, 5, 0, 0, 6.2832); g.fill();
+      drawCurtainArt(o);
+      if (o.hint) {
+        g.fillStyle = '#ef6f5e'; g.font = '700 15px Fredoka,sans-serif'; g.textAlign = 'center';
+        const hy = GY - CURTAIN_GAP + 22;
+        g.fillText('Swipe down!', x + o.w/2, hy);
+        g.beginPath(); g.moveTo(x + o.w/2 - 7, hy + 6); g.lineTo(x + o.w/2 + 7, hy + 6); g.lineTo(x + o.w/2, hy + 15); g.fill();
+      }
+    } else {
+      if (o.type === 'mop' && ready(PUDDLE)) g.drawImage(PUDDLE, x - pw(PUDDLE) + 8, GY - ph(PUDDLE) + 3, pw(PUDDLE), ph(PUDDLE));   // the freshly mopped patch in front
+      g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.ellipse(x + o.w/2, GY + 1, o.w*.55, 4, 0, 0, 6.2832); g.fill();
+      g.drawImage(art, x, GY - o.h, o.w, o.h);
+      if (o.hint) {
+        g.fillStyle = '#ef6f5e'; g.font = '700 15px Fredoka,sans-serif'; g.textAlign = 'center';
+        const hy = GY - CURTAIN_GAP + 22;
+        g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 3.5; g.strokeText('Swipe down!', x + o.w/2, hy);   // readable in the dark
+        g.fillText('Swipe down!', x + o.w/2, hy);
+        g.beginPath(); g.moveTo(x + o.w/2 - 7, hy + 6); g.lineTo(x + o.w/2 + 7, hy + 6); g.lineTo(x + o.w/2, hy + 15); g.fill();
+      }
+    }
+    return;
+  }
+  if (o.type === 'gurney') {
+    g.fillStyle = '#8a9a9c'; g.fillRect(x + 6, GY - 22, 4, 16); g.fillRect(x + 68, GY - 22, 4, 16); g.fillRect(x + 2, GY - 24, 74, 4);
+    g.fillStyle = '#3b4648'; circ(g, x + 8, GY - 4, 4); circ(g, x + 70, GY - 4, 4);
+    g.fillStyle = '#fff'; rr(x, GY - 34, 78, 10, 4); g.fillStyle = '#bfe3dc'; rr(x + 2, GY - 32, 18, 6, 3);
+  } else if (o.type === 'sign') {
+    g.fillStyle = '#f5c518'; g.beginPath(); g.moveTo(x, GY); g.lineTo(x + 8, GY - 42); g.lineTo(x + 16, GY - 42); g.lineTo(x + 24, GY); g.fill();
+    g.fillStyle = '#1d1a19'; g.font = '700 7px Fredoka,sans-serif'; g.textAlign = 'center'; g.fillText('WET', x + 12, GY - 24); g.fillText('FLOOR', x + 12, GY - 16);
+  } else if (o.type === 'cart') {
+    g.fillStyle = '#4f7fb8'; rr(x, GY - 50, 44, 42, 5);
+    g.fillStyle = '#e8eef5'; g.fillRect(x + 4, GY - 44, 36, 2); g.fillRect(x + 4, GY - 32, 36, 2); g.fillRect(x + 4, GY - 20, 36, 2);
+    g.fillStyle = '#3b4648'; circ(g, x + 7, GY - 4, 4); circ(g, x + 37, GY - 4, 4);
+  } else if (o.type === 'curtain') {
+    // bold coral stripes so it stands out from the mint wall, plus a dark hem and a floor shadow
+    const bottom = GY - CURTAIN_GAP, top = CEIL + 8;
+    g.fillStyle = 'rgba(120,30,40,.18)'; g.beginPath(); g.ellipse(x + o.w/2, GY + 3, o.w*.7, 5, 0, 0, 6.2832); g.fill();
+    g.fillStyle = '#4a5557'; g.fillRect(x - 8, CEIL + 3, o.w + 16, 5);
+    for (let i = 0; i < 7; i++) {
+      g.fillStyle = i % 2 ? '#f4c6ce' : '#d9465f';
+      g.beginPath(); g.moveTo(x + i*8, top); g.lineTo(x + i*8 + 8, top); g.lineTo(x + i*8 + 8 + (i % 2 ? 1 : -1), bottom); g.lineTo(x + i*8 + (i % 2 ? -1 : 1), bottom); g.fill();
+    }
+    g.fillStyle = '#7d1f33'; g.fillRect(x - 1, bottom - 5, o.w + 2, 5);
+    g.strokeStyle = '#7d1f33'; g.lineWidth = 2; g.strokeRect(x, top, o.w, bottom - top);
+    if (o.hint) {
+      g.fillStyle = '#ef6f5e'; g.font = '700 15px Fredoka,sans-serif'; g.textAlign = 'center';
+      const hy = GY - CURTAIN_GAP + 22;   // in the gap under the curtain, where she has to go
+      g.fillText('Swipe down!', x + o.w/2, hy);
+      g.beginPath(); g.moveTo(x + o.w/2 - 7, hy + 6); g.lineTo(x + o.w/2 + 7, hy + 6); g.lineTo(x + o.w/2, hy + 15); g.fill();
+    }
+  } else if (o.type === 'wheelchair') {
+    const cx = x + 20, cy = GY - 16;
+    g.fillStyle = '#3d6fa8'; rr(x + 4, GY - 26, 30, 6, 2); rr(x + 28, GY - 38, 6, 18, 2);
+    g.strokeStyle = '#2b3436'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, 15, 0, 6.2832); g.stroke();
+    g.lineWidth = 1.5; for (let k = 0; k < 3; k++) { const a = o.spin + k*1.047; g.beginPath(); g.moveTo(cx - Math.cos(a)*14, cy - Math.sin(a)*14); g.lineTo(cx + Math.cos(a)*14, cy + Math.sin(a)*14); g.stroke(); }
+    g.fillStyle = '#2b3436'; circ(g, x + 3, GY - 3, 3);
+  } else if (o.type === 'doctor') { // old code-drawn placeholder, kept as a fallback
+    const s = Math.sin(o.spin*1.4) * .5;
+    limb(x + 13, GY - 18, s, 17, 7, '#5f6b70', '#2b2b2b');
+    limb(x + 13, GY - 18, -s, 17, 7, '#4f5a5f', '#2b2b2b');
+    g.fillStyle = '#fbfbfb'; rr(x + 2, GY - 48, 22, 34, 5);
+    g.strokeStyle = '#cfd6d8'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 13, GY - 46); g.lineTo(x + 13, GY - 15); g.stroke();
+    g.fillStyle = '#2f5d58'; g.fillRect(x + 6, GY - 44, 5, 2);
+    g.save(); g.translate(x + 13, 0); g.scale(-1, 1); drawHead(g, 0, GY - 60, 13, DOC, 'ok'); g.restore();
+    g.fillStyle = '#e6b894'; rr(x - 2, GY - 44, 12, 4, 2);
+    g.fillStyle = '#1d1a19'; rr(x - 5, GY - 54, 6, 10, 1.5);
+    g.fillStyle = '#8fd3ff'; g.fillRect(x - 4, GY - 53, 4, 7);
+  }
+}
+
+// ===== Snacks: coffee 10, donut 25, free lunch 100 =====
+const SNACKS = { coffee: 10, donut: 25, lunch: 100 };
+const SNACK_BOX = { coffee: [9, 10, 9, 10], donut: [12, 11, 12, 10], lunch: [21, 24, 21, 10] };
+function drawSnack(c, t) {
+  const x = c.x, y = c.y + Math.sin(c.bob) * 2, art = c.er ? SN_ER[c.kind][c.v % SN_ER[c.kind].length] : c.night ? SN_NIGHT[c.kind] : SN[c.kind];
+  if (ready(art)) {
+    const w = pw(art), h = ph(art);
+    if (c.kind === 'lunch') for (let k = 0; k < 4; k++) { const a = t * .003 + k * 1.57; g.fillStyle = 'rgba(255,216,74,.9)'; circ(g, x + Math.cos(a)*28, y - 8 + Math.sin(a)*20, 2.2); }
+    g.drawImage(art, x - w / 2, y + 10 - h, w, h);
+    if (c.kind === 'lunch') { g.fillStyle = '#ef6f5e'; rr(x - 25, y - h - 3, 50, 12, 3); g.fillStyle = '#fff'; g.font = '700 7.5px Fredoka,sans-serif'; g.textAlign = 'center'; g.fillText(c.er ? 'VENDING' : c.night ? 'LEFTOVERS' : 'FREE LUNCH', x, y - h + 5.5); }
+    return;
+  }
+  if (c.kind === 'coffee') {
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x - 7, y - 9); g.lineTo(x + 7, y - 9); g.lineTo(x + 5, y + 10); g.lineTo(x - 5, y + 10); g.fill();
+    g.fillStyle = '#b07a4f'; g.fillRect(x - 6, y - 2, 12, 6);
+    g.fillStyle = '#3d2b22'; rr(x - 8, y - 12, 16, 4, 2);
+    g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - 2, y - 15); g.quadraticCurveTo(x + 2, y - 19, x - 1, y - 23); g.stroke();
+  } else if (c.kind === 'donut') {
+    g.fillStyle = '#d29a5c'; g.beginPath(); g.arc(x, y, 11, 0, 6.2832); g.arc(x, y, 3.6, 0, 6.2832, true); g.fill('evenodd');
+    g.fillStyle = '#f28fb1'; g.beginPath(); g.arc(x, y - 1, 9.5, 0, 6.2832); g.arc(x, y - 1, 4.4, 0, 6.2832, true); g.fill('evenodd');
+    const sp = ['#fff', '#ffd84a', '#5bc0eb', '#7bd389'];
+    for (let k = 0; k < 8; k++) { const a = k * .785 + .3, rr2 = 7; g.fillStyle = sp[k % 4]; g.fillRect(x + Math.cos(a)*rr2 - 1, y - 1 + Math.sin(a)*rr2 - 1, 2.5, 1.5); }
+  } else {
+    for (let k = 0; k < 4; k++) { const a = t * .003 + k * 1.57; g.fillStyle = 'rgba(255,216,74,.9)'; circ(g, x + Math.cos(a)*24, y + Math.sin(a)*16, 2.2); }
+    g.fillStyle = '#d8ad6b'; g.beginPath(); g.moveTo(x - 17, y); g.lineTo(x - 12, y - 16); g.lineTo(x + 12, y - 16); g.lineTo(x + 17, y); g.fill();
+    g.fillStyle = '#c79a5b'; g.fillRect(x - 18, y, 36, 7);
+    g.fillStyle = '#f2c14e'; g.beginPath(); g.moveTo(x - 12, y + 1); g.lineTo(x + 12, y + 1); g.lineTo(x, y - 11); g.fill();
+    g.fillStyle = '#c8412f'; circ(g, x - 3, y - 2, 2); circ(g, x + 4, y - 1, 2); circ(g, x, y - 6, 1.8);
+    g.fillStyle = '#ef6f5e'; rr(x - 15, y - 28, 30, 10, 3);
+    g.fillStyle = '#fff'; g.font = '700 7px Fredoka,sans-serif'; g.textAlign = 'center'; g.fillText('FREE LUNCH', x, y - 21);
+  }
+}
+// ===== Background: hallway =====
+// Wall band = GPT art (art/hall-wall.jpg, ends blended so it repeats). Ceiling and floor are drawn here with
+// colours sampled from the same image, with straight parallel lines so nothing swings while scrolling.
+const WALL_IMG = new Image(); WALL_IMG.src = 'art/hall-wall.jpg';
+const ER_WALL_IMG = new Image(); ER_WALL_IMG.src = 'art/er-wall.jpg';   // ER levels: same size, glows in the same places
+const PX_PER_UNIT = 2.976;                 // art pixels per game unit (nurse 250 px = 84 units)
+const WALL_H = 525 / PX_PER_UNIT;          // wall band height in game units
+const WALL_W = 1232 / PX_PER_UNIT;         // one repeat of the wall strip
+const LIGHTS = [493 / PX_PER_UNIT, 1086 / PX_PER_UNIT]; // ceiling lights line up with the glows on the wall
+const FLOOR_DROP = 24;                     // the nurse runs this far in front of the wall
+// ===== Posters: GPT draws the picture and an empty black band; the game sets the words =====
+const POSTERS = [
+  { src: 'art/poster-coffee.png', band: .728, title: 'HYDRATION', caption: 'Coffee is mostly water' },
+  { src: 'art/poster-docs.png',   band: .715, title: 'DOCUMENTATION', caption: "Didn't chart it? Didn't happen." },
+  { src: 'art/poster-pump.png',   band: .715, title: 'PATIENCE', caption: 'The pump will always beep' },
+  { src: 'art/poster-pager.png',  band: .717, title: 'TIMING', caption: 'Paged the moment you sat down' },
+  { src: 'art/poster-breaks.png', band: .718, title: 'BREAKS', caption: 'A myth told by day shift' },
+  { src: 'art/poster-supplies.png', band: .787, title: 'SUPPLIES', caption: "It's in the supply room. It isn't." },
+  { src: 'art/poster-printer.png',  band: .787, title: 'INNOVATION', caption: 'The printer has never worked' },
+  { src: 'art/poster-clock.png',    band: .786, title: 'GOALS', caption: 'Clock out on time. Someday.' },
+  { src: 'art/poster-training.png', band: .786, title: 'TRAINING', caption: 'Mandatory module 14 of 37' },
+  { src: 'art/poster-intern.png',   band: .806, title: 'MENTORSHIP', caption: 'Ask the intern. He has a clipboard.' },
+  { src: 'art/poster-night.png',    band: .806, title: 'NIGHT SHIFT', caption: 'Daylight is a rumor' },
+];
+POSTERS.forEach(p => { p.img = new Image(); p.img.src = p.src; });
+function posterCanvas(p) {
+  if (p.canvas) return p.canvas;
+  if (!ready(p.img)) return null;
+  const c = document.createElement('canvas'), w = p.img.naturalWidth, h = p.img.naturalHeight, x = c.getContext('2d');
+  c.width = w; c.height = h; x.drawImage(p.img, 0, 0);
+  const b = h * p.band, bh = h - b;
+  x.textAlign = 'center'; x.fillStyle = '#f3ede1';
+  const fit = (text, style, size, y) => {             // shrink the type until the line fits the band
+    let px = size; do { x.font = `${style} ${Math.round(px)}px 'Cormorant Garamond', Georgia, 'Times New Roman', serif`; px *= .94; }
+    while (x.measureText(text).width > w * .86 && px > 6);
+    x.fillText(text, w / 2, y);
+  };
+  fit(p.title.split('').join(String.fromCharCode(8202)), '700', w * .115, b + bh * .48);
+  x.fillStyle = '#d8d0c0'; fit(p.caption, 'italic 600', w * .062, b + bh * .76);
+  p.canvas = c; return c;
+}
+if (document.fonts) document.fonts.ready.then(() => POSTERS.forEach(p => { p.canvas = null; }));   // redraw once the serif arrives
+let lastPoster = null;
+const PIECES = {};
+for (const k of ['door', 'closet', 'double', 'plate', 'sanitizer', 'clock', 'extinguisher', 'gloves', 'board', 'er-bay', 'er-sign', 'er-vending', 'er-closet', 'er-closet-open']) { PIECES[k] = new Image(); PIECES[k].src = `art/wall-${k}.png`; }
+const pw = im => im.naturalWidth / PX_PER_UNIT, ph = im => im.naturalHeight / PX_PER_UNIT;   // art size in game units
+const put = (im, x, y) => { if (ready(im)) g.drawImage(im, x, y, pw(im), ph(im)); };
+function drawHall(dist) {
+  const WB = GY - FLOOR_DROP, WT = WB - WALL_H, lw = dist; // wall and floor move together
+  // ceiling
+  if (WT > 0) {
+    g.fillStyle = '#bdd0cd'; g.fillRect(0, 0, W, WT + 2);
+    g.strokeStyle = '#a3bbb8'; g.lineWidth = 1;
+    for (let y = WT - 34; y > -40; y -= 34) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    for (let x = -(lw % 70) - 70; x < W + 70; x += 70) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, WT); g.stroke(); }
+    for (let i = Math.floor(lw / WALL_W) - 1; i * WALL_W - lw < W + WALL_W; i++) for (const [j, lx] of LIGHTS.entries()) {
+      const x = i * WALL_W - lw + lx;
+      if (j === 1 && nightA > .5) { g.fillStyle = '#8b968f'; rr(x - 35, WT - 22, 70, 13, 2.5); g.fillStyle = '#9aa39e'; rr(x - 33, WT - 20.5, 66, 10, 2); continue; }   // night: every other light off
+      const gl = g.createRadialGradient(x, WT - 14, 4, x, WT - 14, 60); gl.addColorStop(0, 'rgba(255,250,225,.55)'); gl.addColorStop(1, 'rgba(255,250,225,0)');
+      g.fillStyle = gl; g.fillRect(x - 60, WT - 74, 120, 120);
+      g.fillStyle = '#8b968f'; rr(x - 35, WT - 22, 70, 13, 2.5);
+      g.fillStyle = '#fffbe9'; rr(x - 33, WT - 20.5, 66, 10, 2);
+    }
+  }
+  // wall strip (repeats); plain colour until the image has loaded
+  if (ready(WALL_IMG)) {
+    for (let x = -(lw % WALL_W) - WALL_W; x < W; x += WALL_W) g.drawImage(WALL_IMG, x, WT, WALL_W + .5, WALL_H);
+    if (erA > .01 && ready(ER_WALL_IMG)) {   // fade into the ER wall
+      g.globalAlpha = Math.min(1, erA);
+      for (let x = -(lw % WALL_W) - WALL_W; x < W; x += WALL_W) g.drawImage(ER_WALL_IMG, x, WT, WALL_W + .5, WALL_H);
+      g.globalAlpha = 1;
+    }
+  } else { g.fillStyle = '#d2e9df'; g.fillRect(0, WT, W, WALL_H); }
+  // doors and wall details (GPT art), laid out in 300-unit slots; the hash of the slot number picks the mix
+  for (let i = Math.floor(lw / 300) - 1; i * 300 - lw < W + 300; i++) {
+    const x = i*300 - lw + 30, h = hash(i), h2 = hash(i + 917), room = 300 + (i % 60 + 60) % 60;
+    const kind = h < .62 ? 'door' : h < .82 ? 'closet' : 'double', er = erA > .5;
+    const d = er && kind === 'double' ? PIECES['er-bay'] : er && kind === 'closet' ? PIECES['er-closet'] : PIECES[kind], dw = pw(d);   // ER: ambulance bay and supply closet
+    put(d, x, WB - ph(d));
+    if (er && kind === 'double' && ready(PIECES['er-sign'])) {   // red EMERGENCY sign over the ambulance bay
+      const sg = PIECES['er-sign'], sx = x + dw / 2 - pw(sg) / 2, sy = WB - ph(d) - ph(sg) - 5;
+      put(sg, sx, sy);
+      g.fillStyle = '#fff'; g.font = '700 12px Fredoka,sans-serif'; g.textAlign = 'center'; g.fillText('EMERGENCY', sx + pw(sg) / 2, sy + ph(sg) / 2 + 4);
+    }
+    if (nightA > .5 && kind !== 'double' && hash(i + 555) < .45) {   // night: call lights over some doors, a few of them on
+      const lit = hash(i + 556) < .5 && Math.floor(performance.now() / 600 + i) % 2, im = lit ? CALL_LIGHT.on : CALL_LIGHT.off;
+      if (ready(im)) g.drawImage(im, x + dw / 2 - pw(im) / 2, WB - ph(d) - ph(im) + 2, pw(im), ph(im));
+    }
+    if (kind === 'door' && ready(PIECES.plate)) {           // room sign beside the door at eye level (visible under the top bar)
+      const p = PIECES.plate, px = x + dw + 8, py = WB - 112;
+      put(p, px, py);
+      g.fillStyle = '#fff'; g.font = '700 10px Fredoka,sans-serif'; g.textAlign = 'center'; g.fillText(String(room), px + pw(p) / 2, py + ph(p) / 2 + 3.5);
+    }
+    // one or two wall details in the space after the door
+    const gap0 = x + dw + 14, gap1 = x + 300 - 16;
+    if (kind === 'door') put(PIECES.sanitizer, gap0 + 4, WB - 86);                   // sanitizer under the room sign
+    const h3 = hash(i + 333), cxp = (gap0 + gap1) / 2 + (kind === 'door' ? 28 : 0);
+    if (er && kind !== 'double' && h2 < .3) { const v = PIECES['er-vending']; put(v, cxp - pw(v) / 2, WB - ph(v)); continue; }   // ER vending machine
+    if (kind !== 'double' && h3 < .34) {                          // a poster in this gap
+      const p = POSTERS[Math.floor(hash(i + 77) * POSTERS.length)], pc = posterCanvas(p);
+      if (pc) { const ph2 = 44 * pc.height / pc.width, top = WB - 58 - ph2;
+        g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(cxp - 21, top + 2, 44, ph2); g.drawImage(pc, cxp - 22, top, 44, ph2); }
+      if (state === 'play' && cxp < PX && cxp > PX - 300) lastPoster = p;
+      continue;
+    }
+    const pick = h2 < .25 ? 'clock' : h2 < .45 ? 'board' : h2 < .6 ? 'extinguisher' : h2 < .75 ? 'gloves' : null;
+    if (pick) {
+      const p = PIECES[pick], cx = (gap0 + gap1) / 2 + (kind === 'door' ? 28 : 0);
+      const bottom = { clock: WB - 104, board: WB - 72, extinguisher: WB - 58, gloves: WB - 84 }[pick];
+      put(p, cx - pw(p) / 2, bottom - ph(p));
+    }
+  }
+  // floor: sampled colours, horizontal rows, all slants parallel
+  const fg = g.createLinearGradient(0, WB, 0, H);
+  fg.addColorStop(0, '#a2c5b8'); fg.addColorStop(Math.min(1, 24 / (H - WB)), '#b7d6ca'); fg.addColorStop(1, '#afd0c4');
+  g.fillStyle = fg; g.fillRect(0, WB, W, H - WB);
+  for (let i = Math.floor(lw / WALL_W) - 1; i * WALL_W - lw < W + WALL_W; i++) for (const lx of LIGHTS) {
+    const x = i * WALL_W - lw + lx;
+    const sh = g.createRadialGradient(x, WB + 20, 2, x, WB + 20, 46); sh.addColorStop(0, 'rgba(255,250,222,.45)'); sh.addColorStop(1, 'rgba(255,250,222,0)');
+    g.save(); g.translate(x, WB + 20); g.scale(1, .45); g.translate(-x, -(WB + 20)); g.fillStyle = sh; g.fillRect(x - 46, WB - 26, 92, 92); g.restore();
+  }
+  g.strokeStyle = '#9bbeb4'; g.lineWidth = 1;
+  const SL = .35;
+  for (let x = -(dist % 34) - 34; x < W + SL * (H - WB) + 34; x += 34) { g.beginPath(); g.moveTo(x, WB); g.lineTo(x - SL * (H - WB), H); g.stroke(); }
+  for (let y = WB + 12, step = 12; y < H; step *= 1.18, y += step) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+}
+
+// ===== Game state =====
+let state = 'menu', nurse = NURSES[0], ni = 0;
+let dist, speed, h, vh, grounded, sliding, queueSlide, phase, obs, snacks, points, counts, nextAt, deadTimer, why, pops, curtainsSeen;
+let ev, nextEvent, dust = [];
+function bestKey(i) { return 'shift-runner-best-' + i; }
+function getBest(i) { try { return +localStorage.getItem(bestKey(i)) || 0; } catch (e) { return 0; } }
+function start(i) {
+  ni = i; nurse = NURSES[i];
+  dist = 0; speed = START_SPEED; h = 0; vh = 0; grounded = true; sliding = 0; queueSlide = false; phase = 0;
+  obs = []; snacks = []; dust = []; points = 0; counts = { coffee: 0, donut: 0, lunch: 0 }; nextAt = 420; deadTimer = 0; pops = []; curtainsSeen = 0; seenNight = {};
+  runSpawns = 0; curtainSlot = 4 + Math.floor(Math.random() * 3);   // the 4th, 5th or 6th obstacle is a curtain if none came yet
+  ev = null; nextEvent = 0; setBanner(''); lastPoster = null;
+  lvl = startLvl; endless = 0; levelPending = startLvl > 0;           // a practice start shows that level's banner
+  dist = LEVELS[lvl].at * 40; nextAt = dist + 420;                    // score() = dist/40 + points, so this starts at the level's score
+  nightA = isNight(lvl) ? 1 : 0; erA = isER(lvl) ? 1 : 0; paceNow = pace();
+  state = 'play';
+  $('menu').classList.add('hide'); $('over').classList.add('hide'); setBars(true);
+}
+function jump() {
+  if (state !== 'play' || deadTimer) return;
+  if (grounded) { sliding = 0; vh = JUMP_V; grounded = false; floatLeft = FLOAT_TIME; }
+}
+function slide() {
+  if (state !== 'play' || deadTimer) return;
+  jumpHeld = false;
+  if (grounded) sliding = SLIDE_TIME; else { vh = -FAST_FALL; queueSlide = true; }
+}
+function pickType() {
+  if (curtainsSeen === 0 && runSpawns === curtainSlot) return 'curtain';
+  const r = Math.random();
+  if (ev && ev.type === 'jc' && (r < JC_SURVEYOR_SHARE || ev.t >= ev.dur)) return 'surveyor';   // past the time, only surveyors until the minimum is met
+  if (dist < 1200) return r < .4 ? 'gurney' : r < .7 ? 'sign' : 'cart';
+  const mix = isER(lvl)   // ER: incoming stretchers, waiting-room chairs, rain puddles (night intern on the ER night shift)
+    ? [['stretcher', .12], ['chairs', .10], ['erpuddle', .08], ['cart', .07], ['curtain', .15], ['wheelchair', .06], ['intern', .11], ['sign', .07], ['paramedic', .10], ['slowmo', .07], ['crew', .07]]
+    : isNight(lvl)   // night: potluck table for the gurney, mop bucket for the sign, IV tubing and caution tape share the curtain's slot
+    ? [['table', .16], ['mop', .12], ['cart', .08], ['curtain', .25], ['wheelchair', .14], ['intern', .25]]
+    : [['gurney', .16], ['sign', .12], ['cart', .13], ['curtain', .30], ['wheelchair', .14], ['intern', .15]];
+  let acc = 0; for (const [k, p] of mix) { acc += p; if (r < acc) return k; }
+  return 'gurney';
+}
+function addSnack(kind, x, y, j = 0) {
+  const er = kind !== 'coffee' && isER(lvl);   // the ER has vending snacks, even at night
+  snacks.push({ kind, x, y, bob: j, er, v: Math.floor(Math.random() * 2), night: !er && kind !== 'coffee' && isNight(lvl) });
+}
+function spawn() {
+  runSpawns++;
+  const type = pickType(), T = TYPES[type];
+  const o = { type, x: W + 40, w: T.w, h: T.h, vx: T.vx, spin: 0 };
+  if (type === 'curtain' && curtainsSeen++ < 2) o.hint = true;
+  if ((type === 'iv' || type === 'tape') && !seenNight[type]) { seenNight[type] = true; o.hint = true; }   // first one of each gets the hint
+  if (type === 'intern' && isNight(lvl)) { o.night = true; o.vx = NIGHT_INTERN_VX; o.why = NIGHT_INTERN_WHY; }   // the shuffling night intern
+  if (type === 'surveyor') { o.who = Math.random() < .5 ? 'f' : 'm'; if (ev && ev.type === 'jc') ev.sv++; }
+  obs.push(o);
+  if (ev && ev.type === 'jc') { nextAt = dist + speed * (.7 + Math.random() * .6) + 120 + 110; return; }   // no snacks during a visit
+  const r = Math.random();
+  if (r < .05 && type !== 'curtain') addSnack('lunch', o.x + o.w/2, GY - o.h - 70);
+  else if ((type === 'gurney' || type === 'table') && r < .6) [-.2, .5, 1.2].forEach((k, j) => addSnack(j === 1 && Math.random() < .4 ? 'donut' : 'coffee', o.x + 10 + k*40, GY - 95 - (j === 1 ? 20 : 0), j));
+  else if (r < .55) { const cx = o.x + o.w + speed * .45 + (o.vx ? 80 : 0); for (let j = 0; j < 3; j++) addSnack('coffee', cx + j*26, GY - 22, j); }
+  else if (r < .75) addSnack('donut', o.x + o.w + speed * .5 + (o.vx ? 80 : 0), GY - 112);
+  nextAt = dist + (speed * (.85 + Math.random() * .9) + 120 + (o.vx ? 110 : 0)) * (lvl === 0 ? LEVEL1_GAP : lvl === 1 ? LEVEL2_GAP : isER(lvl) ? ER_GAP : 1);
+}
+
+// ===== Hallway events =====
+function setBanner(text, cls) { const b = $('banner'); b.textContent = text; b.className = cls || ''; b.hidden = !text; }
+function startEvent(eligible) {
+  const on = eligible || Object.keys(EVENTS).filter(k => EVENTS[k]);
+  const type = on[Math.floor(Math.random() * on.length)];
+  ev = { type, t: 0, dur: EVENT_TIME, sv: 0 };
+  if (type === 'code') setBanner(`Code Blue, Room ${300 + Math.floor(Math.random() * 40)}! Double points`, 'code');
+  else if (type === 'dark') setBanner('Power flicker: emergency lighting', 'dark');
+  else {
+    setBanner('The Joint Commission is here! Hide the snacks.', 'jc');
+    snacks.forEach(c => pops.push({ x: c.x, y: c.y, t: 0, v: 0, label: 'poof' }));   // every snack on screen vanishes
+    snacks = [];
+  }
+}
+function eventFade() { return ev ? Math.max(0, Math.min(1, ev.t / .5, (ev.dur - ev.t) / .5)) : 0; }
+
+function playerBox() {
+  const fy = GY - h;
+  const tall = !!(nurse.pimg && nurse.pimg.run && ready(nurse.pimg.run[0]));
+  return sliding > 0 ? [PX - 56, fy - 32, PX + 24, fy] : tall ? [PX - 16, fy - 80, PX + 16, fy] : [PX - 10, fy - 68, PX + 12, fy];
+}
+const hit = (a, b, m = 4) => a[0] + m < b[2] && a[2] - m > b[0] && a[1] + m < b[3] && a[3] - m > b[1];
+function score() { return Math.floor(dist / 40) + points; }
+function showOver() {
+  state = 'over'; setBars(false); setBanner('');
+  const m = Math.floor(dist / 40), s = score(), best = getBest(ni), isBest = s > best;
+  if (isBest && startLvl === 0) { try { localStorage.setItem(bestKey(ni), String(s)); } catch (e) {} }
+  $('why').textContent = why;
+  $('quote').textContent = `“${nurse.oops || 'Oops!'}”`;
+  $('final').textContent = s + ' pts';
+  const parts = [`${m} m`];
+  if (counts.coffee) parts.push(`${counts.coffee} coffee${counts.coffee > 1 ? 's' : ''}`);
+  if (counts.donut) parts.push(`${counts.donut} donut${counts.donut > 1 ? 's' : ''}`);
+  if (counts.lunch) parts.push(`${counts.lunch} free lunch${counts.lunch > 1 ? 'es' : ''}`);
+  parts.push(LEVELS[lvl].name);
+  if (startLvl > 0) parts.push('practice run, not saved');
+  else parts.push(isBest ? 'new best!' : 'best ' + best);
+  $('overStats').textContent = parts.join(' · ');
+  const oc = $('overHead').getContext('2d'); oc.clearRect(0, 0, 300, 300);
+  const cr = nurse.pimg && nurse.pimg.crash && nurse.pimg.crash[0];
+  if (ready(cr)) { const f = Math.min(290 / cr.naturalWidth, 292 / cr.naturalHeight); oc.drawImage(cr, 150 - cr.naturalWidth * f / 2, 296 - cr.naturalHeight * f, cr.naturalWidth * f, cr.naturalHeight * f); }
+  else drawHead(oc, 150, 156, 97, nurse, 'oops');
+  const lp = lastPoster && posterCanvas(lastPoster);
+  $('lastPoster').hidden = !lp;
+  if (lp) {
+    const big = $('posterBig'); big.width = lp.width; big.height = lp.height;
+    big.getContext('2d').drawImage(lp, 0, 0);
+    $('posterTitle').textContent = lastPoster.title; $('posterCaption').textContent = lastPoster.caption;
+  }
+  lbOnOver(s);
+  $('over').classList.remove('hide');
+}
+
+function update(dt) {
+  if (state !== 'play') return;
+  if (deadTimer) { deadTimer -= dt; if (deadTimer <= 0) { deadTimer = 0; showOver(); } return; }
+  const eligible = Object.keys(EVENTS).filter(k => EVENTS[k] && score() >= EVENT_START[k]);
+  if (!ev && eligible.length && nextEvent === 0) nextEvent = dist + Math.random() * EVENT_GAP * .6;   // the first event comes at a random point
+  if (!ev && eligible.length && dist >= nextEvent) startEvent(eligible);
+  if (ev) {
+    ev.t += dt;
+    // a visit lasts until at least JC_MIN_SURVEYORS have come and every one of them is behind you
+    const jcDone = ev.type !== 'jc' || (ev.sv >= JC_MIN_SURVEYORS && !obs.some(o => o.type === 'surveyor' && !o.passed));
+    if (ev.t >= ev.dur && jcDone) {
+      const passed = ev.type === 'jc';
+      ev = null; setBanner(''); nextEvent = dist + eventGap();
+      if (passed) {
+        points += JC_PASS_BONUS; pops.push({ x: PX, y: GY - h - 110, t: 0, v: JC_PASS_BONUS, label: 'Passed!' });
+        setBanner(`Joint Commission inspection passed! +${JC_PASS_BONUS}`, 'jcpass');
+        setTimeout(() => { if (!ev && $('banner').className === 'jcpass') setBanner(''); }, 2500);
+      }
+    }
+  }
+  const rush = ev && ev.type === 'code' ? CODE_SPEED : 1;
+  // levels change at score milestones, with a banner when one begins
+  while (lvl < LEVELS.length - 1 && score() >= LEVELS[lvl + 1].at) { lvl++; levelPending = true; }
+  const steps = lvl === LEVELS.length - 1 ? Math.floor((score() - LEVELS[lvl].at) / ENDLESS_STEP) : 0;
+  if (steps > endless) { endless = steps; if (!levelPending) rushPending = true; }
+  nightA += ((isNight(lvl) ? 1 : 0) - nightA) * Math.min(1, dt * 1.5);   // the lights fade rather than snap
+  erA += ((isER(lvl) ? 1 : 0) - erA) * Math.min(1, dt * 1.5);
+  if (levelPending && !ev && $('banner').className !== 'jcpass') {
+    levelPending = false; const L = LEVELS[lvl];
+    if (L.banner) { setBanner(`${L.name}: ${L.banner}`, 'level'); setTimeout(() => { if (!ev && $('banner').className === 'level') setBanner(''); }, 3800); }
+  }
+  if (rushPending && !ev && !['jcpass', 'level'].includes($('banner').className)) {   // wait for events and other banners to finish
+    rushPending = false; setBanner(`Still no break. Picking up the pace`, 'rush'); setTimeout(() => { if (!ev && $('banner').className === 'rush') setBanner(''); }, 2500);
+  }
+  paceNow += (pace() - paceNow) * Math.min(1, dt / PACE_RAMP);   // ease toward the level's pace
+  speed = Math.min(SPEED_CAP, Math.min(MAX_SPEED, START_SPEED + dist * SPEED_UP) * paceNow * rush);
+  const dx = speed * dt; dist += dx; phase += dx / 14;
+  if (!grounded) {
+    const floating = jumpHeld && floatLeft > 0 && vh < 220 && vh > -260;   // hang near the top while held
+    if (floating) floatLeft -= dt;
+    vh -= GRAVITY * (floating ? FLOAT_GRAVITY : 1) * dt; h += vh * dt;
+    if (h <= 0) { h = 0; vh = 0; grounded = true; if (queueSlide) { queueSlide = false; sliding = SLIDE_TIME; } }
+  }
+  if (sliding > 0) sliding -= dt;
+  if (dist >= nextAt) spawn();
+  obs.forEach(o => { o.x -= dx + o.vx * dt; o.spin += dt * (o.vx ? 6 : 0); }); obs = obs.filter(o => o.x > -120);
+  snacks.forEach(c => { c.x -= dx; c.bob += dt * 6; });
+  const pb = playerBox();
+  for (const o of obs) if (hit(pb, box(o))) { deadTimer = .7; why = o.why || TYPES[o.type].why; break; }
+  if (!deadTimer) for (const o of obs) if (o.type === 'surveyor' && !o.passed && o.x + o.w < PX - 16) {
+    o.passed = true; points += JC_BONUS; pops.push({ x: PX, y: GY - h - 70, t: 0, v: JC_BONUS, label: 'Survived!' });
+  }
+  const mult = ev && ev.type === 'code' ? 2 : 1;
+  snacks = snacks.filter(c => {
+    if (c.x < -30) return false;
+    const b = SNACK_BOX[c.kind];
+    if (hit(pb, [c.x - b[0], c.y - b[1], c.x + b[2], c.y + b[3]], 0)) {
+      const v = SNACKS[c.kind] * mult; points += v; counts[c.kind]++;
+      pops.push({ x: c.x, y: c.y, t: 0, v }); return false;
+    }
+    return true;
+  });
+  pops.forEach(p => p.t += dt); pops = pops.filter(p => p.t < .8);
+  if (sliding > 0 && grounded && Math.random() < .7) dust.push({ x: PX + 14 + Math.random() * 10, y: GY - 2, vx: -speed * .35 - Math.random() * 60, vy: -20 - Math.random() * 30, t: 0 });
+  dust.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.t += dt; }); dust = dust.filter(p => p.t < .45);
+  $('dist').textContent = score();
+  $('mult').textContent = mult > 1 ? '×2' : '';
+  $('snk').textContent = counts.coffee + counts.donut + counts.lunch;
+}
+
+function drawDark(t) {
+  const a = eventFade(); if (!a) return;
+  const fy = GY - h, gx = PX + 70, gy = fy - 40;
+  const grad = g.createRadialGradient(gx, gy, 20, gx, gy, 230);
+  grad.addColorStop(0, 'rgba(12,10,30,0)'); grad.addColorStop(.45, `rgba(12,10,30,${.35*a})`); grad.addColorStop(1, `rgba(12,10,30,${.9*a})`);
+  g.fillStyle = grad; g.fillRect(0, 0, W, H);
+  const blink = (Math.sin(t * .008) + 1) / 2;
+  for (let x = -(dist % 220) + 40; x < W; x += 220) {
+    g.fillStyle = `rgba(255,50,50,${(.45 + .5*blink) * a})`; rr(x, CEIL + 14, 18, 6, 2);
+    const rg = g.createRadialGradient(x + 9, CEIL + 17, 2, x + 9, CEIL + 17, 60);
+    rg.addColorStop(0, `rgba(255,40,40,${.25*a})`); rg.addColorStop(1, 'rgba(255,40,40,0)');
+    g.fillStyle = rg; g.fillRect(x - 60, CEIL - 50, 140, 130);
+  }
+}
+// Level looks made in code until the new art arrives. Drawn over the hallway but under the obstacles,
+// so obstacles and the nurse always stay bright and easy to see.
+function drawLook() {
+  const WB = GY - FLOOR_DROP, WT = WB - WALL_H;
+  if (erA > .01 && !ready(ER_WALL_IMG)) {            // ER placeholder until the ER wall art loads
+    g.fillStyle = `rgba(200,60,50,${.85 * erA})`; g.fillRect(0, WB - 30, W, 7);
+    g.fillStyle = `rgba(255,238,225,${.18 * erA})`; g.fillRect(0, 0, W, GY + 40);
+  }
+  if (nightA > .01) {
+    g.fillStyle = `rgba(14,20,52,${NIGHT_DARK * nightA})`; g.fillRect(0, 0, W, H);
+    for (let i = Math.floor(dist / WALL_W) - 1; i * WALL_W - dist < W + WALL_W; i++) {   // pools of light under the lights still on
+      const x = i * WALL_W - dist + LIGHTS[0];
+      const gl = g.createRadialGradient(x, WT, 6, x, WT + 40, 170);
+      gl.addColorStop(0, `rgba(255,236,190,${.28 * nightA})`); gl.addColorStop(1, 'rgba(255,236,190,0)');
+      g.fillStyle = gl; g.fillRect(x - 170, WT - 60, 340, 300);
+    }
+  }
+}
+function drawCode(t) {
+  const a = eventFade(); if (!a) return;
+  const on = Math.floor(t / 250) % 2;
+  g.strokeStyle = on ? `rgba(40,110,255,${.5*a})` : `rgba(255,60,60,${.45*a})`;
+  g.lineWidth = 14; g.strokeRect(0, 0, W, H);
+  for (let k = 0; k < 6; k++) { g.fillStyle = `rgba(255,255,255,${.5*a})`; g.fillRect(PX - 40 - k*14, GY - 50 + k*6, 10 + k*2, 2); }
+}
+
+function render(t) {
+  if (!artReady) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#cfdcd8'; g.fillRect(0, 0, cv.width, cv.height); return; }
+  g.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  const d = state === 'menu' ? t * 0.08 : dist;
+  drawHall(d);
+  if (state !== 'menu') drawLook();
+  if (state === 'menu') { drawNurse(NURSES[ni], PX, GY, 'run', t / 90, 'ok'); return; }
+  snacks.forEach(c => drawSnack(c, t));
+  obs.filter(o => o.type !== 'curtain').forEach(drawObstacle);
+  const dead = deadTimer || state === 'over';
+  const pose = dead ? 'jump' : sliding > 0 ? 'slide' : grounded ? 'run' : 'jump';
+  drawNurse(nurse, PX, GY - h, pose, phase, dead ? 'oops' : 'ok');
+  if (dead && nurse.oops) {                       // her or his catchphrase in a speech bubble
+    g.font = '700 13px Fredoka,sans-serif'; g.textAlign = 'center';
+    const tw = g.measureText(nurse.oops).width, bx = PX + 30, by = GY - h - 108, bw = tw + 18, bh = 24;
+    g.fillStyle = '#fff'; g.strokeStyle = '#1d2b2a'; g.lineWidth = 2;
+    g.beginPath(); g.roundRect(bx - bw / 2, by, bw, bh, 10); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(bx - 14, by + bh - 1); g.lineTo(bx - 22, by + bh + 12); g.lineTo(bx - 4, by + bh - 1); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(bx - 14, by + bh); g.lineTo(bx - 22, by + bh + 12); g.lineTo(bx - 4, by + bh); g.stroke();
+    g.fillStyle = '#1d2b2a'; g.fillText(nurse.oops, bx, by + 16.5);
+  }
+  obs.filter(o => o.type === 'curtain').forEach(drawObstacle);
+  g.font = '700 15px Fredoka,sans-serif'; g.textAlign = 'center';
+  dust.forEach(p => { g.fillStyle = `rgba(190,200,198,${.7 * (1 - p.t / .45)})`; circ(g, p.x, p.y, 3 + p.t * 14); });
+  pops.forEach(p => {
+    const a = 1 - p.t / .8;
+    if (p.label === 'poof') { g.fillStyle = `rgba(200,205,210,${a * .8})`; circ(g, p.x, p.y, 6 + p.t * 22); return; }
+    g.fillStyle = `rgba(239,111,94,${a})`; g.fillText('+' + p.v, p.x, p.y - 18 - p.t * 40);
+    if (p.label) { g.fillStyle = `rgba(31,42,68,${a})`; g.font = '700 11px Fredoka,sans-serif'; g.fillText(p.label, p.x, p.y - 4 - p.t * 40); g.font = '700 15px Fredoka,sans-serif'; }
+  });
+  if (ev && ev.type === 'dark') drawDark(t);
+  if (ev && ev.type === 'code') drawCode(t);
+}
+
+// ===== Bars and buttons =====
+function setBars(on) { $('hud').hidden = !on; $('pad').hidden = !on; resize(); }
+const press = (id, fn) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fn(); });
+press('bJump', () => { jumpHeld = true; jump(); }); press('bSlide', () => slide());
+
+// ===== Input =====
+let gest = null;
+cv.addEventListener('pointerdown', e => { if (state !== 'play') return; e.preventDefault(); gest = { y: e.clientY, done: false }; jumpHeld = true; jump(); });
+cv.addEventListener('pointermove', e => { if (gest && !gest.done && e.clientY - gest.y > 26) { gest.done = true; slide(); } });
+addEventListener('pointerup', () => { gest = null; jumpHeld = false; });
+addEventListener('pointercancel', () => { gest = null; jumpHeld = false; });
+addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') return;   // typing a name, not playing
+  if ([' ', 'ArrowUp', 'ArrowDown'].includes(e.key)) e.preventDefault();
+  if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') { if (e.repeat) return; jumpHeld = true; if (state === 'over') start(ni); else jump(); }
+  if (e.key === 'ArrowDown' || e.key === 's') slide();
+});
+addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') jumpHeld = false; });
+document.addEventListener('visibilitychange', () => { last = performance.now(); });
+
+// ===== Leaderboard =====
+// The board is loaded when the game opens, so the game can tell at once whether a run makes the leaderboard.
+// Submitting happens in the background; if the server can't be reached, the leaderboard simply stays hidden.
+let board = null, lbScore = 0, lbSent = false, lbRunChar = '', lbRunLevel = 1;
+const NAME_KEY = 'chemo-floor-name';
+const lbName = () => { try { return localStorage.getItem(NAME_KEY) || ''; } catch (e) { return ''; } };
+// Talk to Supabase's REST API with plain fetch: no library needed.
+function sb(path, body, extra = {}) {
+  return fetch(`${SUPABASE_URL}/rest/v1/${path}`, { method: 'POST', body: JSON.stringify(body),
+    headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...extra } })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.status === 204 || r.status === 201 ? null : r.json(); });
+}
+// The database answers with {player, points, nurse, played_on, level}; the game uses {name, score, char, date, level}.
+const fetchBoard = () => sb('rpc/hall_of_fame', { p_game: GAME_ID, p_limit: BOARD_SIZE })
+  .then(rows => rows.map(r => ({ name: r.player, score: r.points, char: r.nurse, date: r.played_on, level: r.level || 1 })));
+function loadBoard() {
+  if (!SUPABASE_URL || !SUPABASE_KEY) return;
+  fetchBoard().then(top => { board = top; $('hofMenu').hidden = $('hofOver').hidden = false; }).catch(() => {});
+}
+// Would this score make the board? One spot per name: only your best counts.
+function qualifies(name, s) {
+  if (!board) return false;
+  const k = name.trim().toLowerCase();
+  const mine = board.find(e => e.name.trim().toLowerCase() === k);
+  if (mine) return s > mine.score;
+  return board.length < BOARD_SIZE || s > board[board.length - 1].score;
+}
+function lbNote(text) { $('lbNote').textContent = text; $('lbNote').hidden = !text; }
+function lbOnOver(s) {
+  lbScore = s; lbSent = false; lbRunChar = nurse.name; lbRunLevel = lvl + 1;   // level reached on this run
+  $('lb').hidden = !board || startLvl > 0; if (!board || startLvl > 0) return;   // practice runs (picked a level) don't post
+  $('lbName').value = lbName(); $('lbHof').hidden = true; document.querySelector('#lb .row').hidden = false;
+  $('lbSend').disabled = s <= 0; $('lbSend').textContent = 'Submit my score';
+  lbNote(s > 0 && qualifies(lbName() || '?', s) ? 'This score makes the leaderboard!' : '');
+}
+function submitScore() {
+  if (lbSent || !board) return;
+  const name = $('lbName').value.trim().slice(0, 16);
+  if (!name) { lbNote('Type your name first.'); $('lbName').focus(); return; }
+  try { localStorage.setItem(NAME_KEY, name); } catch (e) {}
+  lbSent = true; $('lbSend').disabled = true; $('lbSend').textContent = 'Sent ✓'; $('lbName').blur(); document.querySelector('#lb .row').hidden = true;
+  const made = qualifies(name, lbScore);
+  // instant feedback from the board we already have; the server catches up in the background
+  const entry = { name, score: lbScore, char: lbRunChar, level: lbRunLevel, date: new Date().toISOString().slice(0, 10), me: true };
+  board = board.filter(e => e.name.trim().toLowerCase() !== name.toLowerCase() || e.score >= lbScore);
+  if (made) { board.push(entry); board.sort((a, b) => b.score - a.score); board = board.slice(0, BOARD_SIZE); }
+  $('lbHof').hidden = !made;
+  lbNote(made ? `You're #${board.indexOf(entry) + 1}. Score sent.` : 'Score sent. Not on the board this time.');
+  const row = { game: GAME_ID, name, score: lbScore, nurse: lbRunChar };
+  sb('scores', { ...row, level: lbRunLevel }, { Prefer: 'return=minimal' })
+    .catch(() => sb('scores', row, { Prefer: 'return=minimal' }))   // database without the level column (before migration 003): save without it
+    .then(fetchBoard).then(top => { board = top.map(e => e.name.toLowerCase() === name.toLowerCase() && e.score === lbScore ? { ...e, me: true } : e); })
+    .catch(() => { document.querySelector('#lb .row').hidden = false; lbSent = false; $('lbSend').disabled = false; $('lbSend').textContent = 'Try again'; lbNote("Couldn't reach the board. Check your signal and try again."); });
+}
+function showHof(from) {
+  const ol = $('hofList'); ol.innerHTML = '';
+  (board || []).forEach((e, i) => {
+    const li = document.createElement('li'); if (e.me) li.className = 'me';
+    const c = document.createElement('canvas'); c.width = c.height = 68;
+    const n = NURSES.find(n => n.name === e.char);   // new characters show up automatically
+    if (n) drawHead(c.getContext('2d'), 34, 36, 22, n, 'ok');
+    else { const g = c.getContext('2d'); g.fillStyle = '#c9d8d3'; g.beginPath(); g.arc(34, 34, 30, 0, 7); g.fill(); g.fillStyle = '#1f776c'; g.font = '700 30px Fredoka,sans-serif'; g.textAlign = 'center'; g.fillText((e.char || '?')[0], 34, 45); }
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = e.name;
+    const lvName = (LEVELS[(e.level || 1) - 1] || { name: `Level ${e.level}` }).name;
+    const sm = document.createElement('small'); sm.textContent = `${e.char || ''} · ${lvName}${e.date ? ' · ' + new Date(e.date + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''}`; nm.append(sm);
+    const rk = document.createElement('span'); rk.className = 'rk'; rk.textContent = i + 1;
+    const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = e.score;
+    li.append(rk, c, nm, sc); ol.append(li);
+  });
+  $('hofEmpty').hidden = !!(board && board.length);
+  $('hof').dataset.from = from; $(from).classList.add('hide'); $('hof').classList.remove('hide');
+}
+$('lbSend').addEventListener('click', submitScore);
+$('lbName').addEventListener('keydown', e => { if (e.key === 'Enter') submitScore(); });
+$('hofMenu').addEventListener('click', () => showHof('menu'));
+$('hofOver').addEventListener('click', () => showHof('over'));
+$('hofClose').addEventListener('click', () => { $('hof').classList.add('hide'); $($('hof').dataset.from || 'menu').classList.remove('hide'); });
+loadBoard();
+
+// ===== Menus =====
+// Build the character cards only once every image has loaded, so the menu never shows placeholders.
+function buildLevelPick() {
+  if (!DEV_TOOLS) return;
+  const row = document.querySelector('#levelPick .lvRow'); row.innerHTML = '';
+  LEVELS.forEach((L, i) => {
+    const b = document.createElement('button'); b.textContent = i + 1; b.title = L.name;
+    if (i === startLvl) b.className = 'on';
+    b.addEventListener('click', () => { startLvl = i; buildLevelPick(); });
+    row.append(b);
+  });
+  const lab = document.querySelector('#levelPick small'); lab.textContent = `Testing only: tap a number, then a nurse. Starts at level ${startLvl + 1}, ${LEVELS[startLvl].name}.`;
+  $('levelPick').hidden = false;
+}
+function buildMenu() {
+  buildLevelPick();
+  const pick = $('pick'); pick.innerHTML = '';
+  NURSES.forEach((n, i) => {
+    const b = document.createElement('button');
+    const c = document.createElement('canvas'); c.width = c.height = 160;
+    drawHead(c.getContext('2d'), 80, 86, 50, n, 'ok');
+    const label = document.createElement('div'); label.textContent = n.name;
+    const play = document.createElement('span'); play.className = 'play'; play.textContent = '▶ Play';
+    b.append(c, label, play);
+    b.addEventListener('click', () => start(i));
+    b.addEventListener('pointerenter', () => { ni = i; });
+    pick.append(b);
+  });
+}
+const ALL_ART = [...Object.values(WALKERS).flat(), WALL_IMG, ER_WALL_IMG, ...SN_ER.donut, ...SN_ER.lunch, ...POSTERS.map(p => p.img), ...Object.values(PIECES), ...Object.values(OB), ...Object.values(SN), ...INTERN, ...INTERN_NIGHT, PUDDLE, CALL_LIGHT.on, CALL_LIGHT.off, ...Object.values(SN_NIGHT), ...SURVEYORS.f, ...SURVEYORS.m,
+  ...NURSES.flatMap(n => [n.img, ...Object.values(n.pimg || {}).flat()]).filter(Boolean)];
+let artReady = false, loaded = 0;
+const loadedOne = im => new Promise(res => {
+  if (im.complete) return res();
+  im.addEventListener('load', res, { once: true }); im.addEventListener('error', res, { once: true });
+}).then(() => { loaded++; $('loadText').textContent = `Loading the hallway (${Math.round(100 * loaded / ALL_ART.length)}%)`; });
+Promise.race([Promise.all(ALL_ART.map(loadedOne)), new Promise(res => setTimeout(res, 10000))]).then(() => {
+  artReady = true; buildMenu();
+  $('loading').classList.add('hide'); $('menu').classList.remove('hide');
+});
+$('again').addEventListener('click', () => start(ni));
+$('change').addEventListener('click', () => { state = 'menu'; nightA = erA = 0; $('over').classList.add('hide'); $('menu').classList.remove('hide'); });
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  update(dt); render(now);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
